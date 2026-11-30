@@ -14,7 +14,9 @@ export const SourcedValue = z
     z.object({
       source_url: z.url(),
       verified_on: z.iso.date(),
-      note: z.string().optional(),
+      note: z.string().min(1),
+      /** "conflict": official sources disagree; "unverified": not confirmed on a source yet. */
+      flag: z.enum(["unverified", "conflict"]).optional(),
     }),
   );
 export type SourcedValue = z.infer<typeof SourcedValue>;
@@ -33,6 +35,6 @@ export interface UsedRate {
   unit: SourcedValue["unit"];
   source_url: string;
   verified_on: string;
-  note?: string | undefined;
+  note: string;
   flag?: "unverified" | "conflict" | undefined;
 }
