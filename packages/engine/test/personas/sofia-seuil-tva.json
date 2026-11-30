@@ -1,0 +1,55 @@
+{
+  "id": "sofia-seuil-tva",
+  "story": "Sofia, UX designer, 400 €/jour, activité qui monte en cours d'année (7 puis 9 jours par mois), micro-entreprise en franchise de TVA.",
+  "decision": "CA entre le seuil de franchise (37 500 €) et le seuil majoré (41 250 €) : franchise perdue l'année suivante, pas immédiatement.",
+  "year": 2026,
+  "input": {
+    "tjm": 400,
+    "jours": [7, 7, 7, 7, 8, 8, 8, 8, 9, 9, 9, 9],
+    "fraisMensuels": 120,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      }
+    ]
+  },
+  "expect": {
+    "warnings": {
+      "micro_bnc": {
+        "present": ["tva_seuil_depasse"],
+        "absent": ["tva_seuil_majore_depasse", "plafond_micro_depasse"]
+      }
+    },
+    "pending": [
+      "Conseil : franchise de TVA perdue au 1er janvier suivant — prévoir de facturer la TVA et d'en tenir compte dans le TJM (clients particuliers)."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 25753.85,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 24190.33,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 21431.75,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 22141.48,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 21038.93,
+        "tolerance": 1
+      }
+    }
+  }
+}

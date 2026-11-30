@@ -1,0 +1,116 @@
+{
+  "id": "tresorerie-tendue",
+  "story": "Hugo, micro-entrepreneur, se verse tout ce qui rentre : 7 500 € encaissés par mois de janvier à avril, 7 000 € retirés chaque mois. L'échéance Urssaf d'avril n'est pas payée.",
+  "decision": "Le solde ne couvre plus les provisions et une échéance est en retard : alertes critiques, la couverture en premier.",
+  "year": 2026,
+  "input": {
+    "tjm": 500,
+    "jours": 15,
+    "fraisMensuels": 0,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      }
+    ]
+  },
+  "cockpit": {
+    "asOf": "2026-05-20",
+    "openingBalance": 1500,
+    "transactions": [
+      {
+        "id": 1,
+        "date": "2026-01-05",
+        "amount": 7500,
+        "kind": "encaissement"
+      },
+      {
+        "id": 2,
+        "date": "2026-02-05",
+        "amount": 7500,
+        "kind": "encaissement"
+      },
+      {
+        "id": 3,
+        "date": "2026-03-05",
+        "amount": 7500,
+        "kind": "encaissement"
+      },
+      {
+        "id": 4,
+        "date": "2026-04-05",
+        "amount": 7500,
+        "kind": "encaissement"
+      },
+      {
+        "id": 11,
+        "date": "2026-01-10",
+        "amount": -7000,
+        "kind": "autre"
+      },
+      {
+        "id": 12,
+        "date": "2026-02-10",
+        "amount": -7000,
+        "kind": "autre"
+      },
+      {
+        "id": 13,
+        "date": "2026-03-10",
+        "amount": -7000,
+        "kind": "autre"
+      },
+      {
+        "id": 14,
+        "date": "2026-04-10",
+        "amount": -7000,
+        "kind": "autre"
+      }
+    ],
+    "deadlines": [
+      {
+        "id": 1,
+        "kind": "urssaf",
+        "label": "Urssaf avril",
+        "dueOn": "2026-04-30",
+        "amountDue": 1920
+      }
+    ]
+  },
+  "expect": {
+    "alerts": {
+      "present": ["coverage-low-*", "deadline-late-1"],
+      "first": "coverage-low-*"
+    },
+    "pending": [
+      "Conseil : proposer un montant de rémunération mensuelle soutenable (encaissements − provisions) au lieu de seulement alerter."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 55856.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 49469.87,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 46838.81,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 49193.06,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 39898.11,
+        "tolerance": 1
+      }
+    }
+  }
+}

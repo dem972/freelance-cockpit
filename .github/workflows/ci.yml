@@ -33,7 +33,11 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      # The Claude Code hooks (scripts/harness/hooks) are tested like the rest of the code.
+      - run: pnpm harness:test
       - run: pnpm build
+      # Warning only: rates whose verified_on is older than 180 days, or flagged.
+      - run: pnpm rates:staleness
 
   agent:
     name: Python agents (ruff, mypy --strict, pytest + pgvector)
@@ -94,7 +98,7 @@ jobs:
           exit $missing
 
   compose:
-    name: Docker stack smoke test
+    name: Docker stack smoke test + end-to-end
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: [check, agent]
@@ -119,6 +123,18 @@ jobs:
           curl -fsS -X POST http://127.0.0.1:8380/api/simulate \
             -H 'content-type: application/json' \
             -d '{"tjm":500,"joursParMois":18,"fraisMensuels":150}' | grep -q '"statut":"micro_bnc"'
+      # End-to-end tests against the running stack (simulator, demo, ledger entry).
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: pnpm e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:8380
       - name: Logs on failure
         if: failure()
         working-directory: infra

@@ -10,14 +10,20 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @fc/api --filter @fc/web dev",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p tsconfig.json",
     "test": "vitest run",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "rates:staleness": "node scripts/harness/rates-staleness.mjs",
+    "harness:test": "node --test scripts/harness/",
+    "personas:update": "PERSONAS_UPDATE=1 vitest run packages/engine/test/personas.test.ts && prettier --write packages/engine/test/personas",
+    "personas:checklist": "node scripts/harness/personas-checklist.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.1",
     "@types/node": "26.6.5",
     "eslint": "10.12.0",
     "eslint-plugin-react-hooks": "7.1.1",

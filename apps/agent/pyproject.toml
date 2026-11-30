@@ -26,6 +26,8 @@ dependencies = [
   "pydantic-settings==2.15.0",
   # Main text of official web pages, for the rates watch.
   "trafilatura==2.2.0",
+  # Claude chat models (Sonnet / Haiku) through the official SDK; see llm_anthropic.py.
+  "anthropic==1.9.0",
 ]
 
 [dependency-groups]

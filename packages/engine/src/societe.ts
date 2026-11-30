@@ -195,12 +195,14 @@ function societeIs(
     msRate(
       "societe.is.taux_reduit",
       "entreprise . imposition . IS . montant",
+      // eslint-disable-next-line no-restricted-syntax -- display-only label, the IS is computed by modele-social. TODO: move to rates/<year>.json with an official source.
       0.15,
       "IS au taux réduit jusqu'à 42 500 € de bénéfice.",
     ),
     msRate(
       "societe.is.taux_normal",
       "entreprise . imposition . IS . montant",
+      // eslint-disable-next-line no-restricted-syntax -- display-only label, the IS is computed by modele-social. TODO: move to rates/<year>.json with an official source.
       0.25,
       "IS au taux normal au-delà.",
     ),
@@ -369,7 +371,10 @@ export function computeSociete(input: YearInput, statut: SocieteStatut): Breakdo
   ];
   let netRange: Breakdown["netRange"];
   if (statut === "portage") {
+    // Market range of portage management fees, not a regulated rate (stated in the assumptions).
+    // eslint-disable-next-line no-restricted-syntax -- market practice, not an official rate
     const low = run(0.1);
+    // eslint-disable-next-line no-restricted-syntax -- market practice, not an official rate
     const high = run(0.05);
     netRange = { min: Math.round(low.net) as Cents, max: Math.round(high.net) as Cents };
     assumptions.push(

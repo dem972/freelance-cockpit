@@ -1,0 +1,111 @@
+// Self-tests of the Claude Code hooks: node --test scripts/harness/
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+const ROOT = join(import.meta.dirname, "../..");
+const hook = (name, event) =>
+  spawnSync(process.execPath, [join(import.meta.dirname, "hooks", name)], {
+    input: JSON.stringify(event),
+    encoding: "utf8",
+  });
+const allowed = (r) => assert.equal(r.status, 0, r.stderr);
+const blocked = (r, pattern) => {
+  assert.equal(r.status, 2, "expected the hook to block");
+  assert.match(r.stderr, pattern);
+};
+
+const RATES = join(ROOT, "packages/engine/rates/2026.json");
+const rates = readFileSync(RATES, "utf8");
+const edit = (file_path, old_string, new_string) => ({
+  tool_name: "Edit",
+  tool_input: { file_path, old_string, new_string },
+});
+
+test("rates: a note-only edit is allowed", () => {
+  allowed(
+    hook("pre-edit.mjs", edit(RATES, '"note": "Taux global AE en BNC', '"note": "Taux AE BNC')),
+  );
+});
+
+test("rates: a value changed without a new verified_on is blocked", () => {
+  blocked(
+    hook("pre-edit.mjs", edit(RATES, '"value": 0.256', '"value": 0.261')),
+    /verified_on did not/,
+  );
+});
+
+test("rates: a non-official source is blocked", () => {
+  const url = /"source_url": "([^"]+)"/.exec(rates)[1];
+  blocked(
+    hook(
+      "pre-edit.mjs",
+      edit(RATES, `"source_url": "${url}"`, '"source_url": "https://blog.example.com/taux"'),
+    ),
+    /source_url must be https/,
+  );
+});
+
+test("rates: a percent typed as-is is blocked", () => {
+  blocked(
+    hook(
+      "pre-edit.mjs",
+      edit(
+        RATES,
+        '"value": 0.256,\n      "unit": "rate",\n      "source_url"',
+        '"value": 25.6,\n      "unit": "rate",\n      "source_url"',
+      ),
+    ),
+    /fraction/,
+  );
+});
+
+test("rates: broken JSON is blocked", () => {
+  blocked(hook("pre-edit.mjs", edit(RATES, '"year": 2026,', '"year": 2026')), /invalid JSON/);
+});
+
+test("oracle: loosening a tolerance is blocked, other edits are allowed", () => {
+  const oracle = join(ROOT, "packages/engine/src/oracle.test.ts");
+  blocked(
+    hook("pre-edit.mjs", edit(oracle, "MONTHLY_ROUNDING = 6", "MONTHLY_ROUNDING = 60")),
+    /owned by the maintainer/,
+  );
+  allowed(hook("pre-edit.mjs", edit(oracle, "const euros =", "const toEuros =")));
+});
+
+test("personas: verified expectations cannot be written by Claude, snapshots can", () => {
+  const file_path = join(ROOT, "packages/engine/test/personas/zz-hook-test.json");
+  const write = (expect) => ({
+    tool_name: "Write",
+    tool_input: { file_path, content: JSON.stringify({ id: "x", expect }) },
+  });
+  blocked(
+    hook("pre-edit.mjs", write({ net: { micro_bnc: { level: "verified", value: 1 } } })),
+    /verified/,
+  );
+  allowed(hook("pre-edit.mjs", write({ net: { micro_bnc: { level: "snapshot", value: 1 } } })));
+});
+
+const bash = (command) => hook("pre-bash.mjs", { tool_name: "Bash", tool_input: { command } });
+
+test("git: commit needs a sign-off and keeps GPG", () => {
+  blocked(bash('git commit -m "x"'), /signed off/);
+  blocked(bash('cd apps && git commit -s --no-gpg-sign -m "x"'), /GPG/);
+  blocked(bash('git -c commit.gpgsign=false commit -s -m "x"'), /GPG/);
+});
+
+test("git: force-push, push to main, --no-verify and env files are blocked", () => {
+  blocked(bash("git push --force origin feat-x"), /force-push/);
+  blocked(bash("git push origin main"), /main/);
+  blocked(bash('git commit -s --no-verify -m "x"'), /no-verify/);
+  blocked(bash("git add -f infra/.env"), /never committed/);
+});
+
+test("git: ordinary commands are allowed", () => {
+  allowed(bash("git status && git diff --stat"));
+  allowed(bash("git push -u origin feat-FRC-1-harness"));
+  allowed(bash("git push -u origin feat-FRC-2-" + "main-menu")); // "main" inside a branch name
+  allowed(bash("ls -la"));
+});
