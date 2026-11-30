@@ -1,0 +1,58 @@
+{
+  "id": "lea-junior-acre",
+  "story": "Léa, 24 ans, développeuse front en freelance depuis mars 2026, micro-entreprise avec l'Acre. 350 €/jour, environ 8 jours facturés par mois, seule, peu de frais, revenu fiscal N-2 d'étudiante.",
+  "decision": "Débuter en micro avec l'Acre : la micro reste le meilleur statut à ce niveau de CA ; versement libératoire possible (RFR faible).",
+  "year": 2026,
+  "input": {
+    "tjm": 350,
+    "jours": [0, 0, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+    "fraisMensuels": 80,
+    "rfrNMoins2": 9000,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {
+          "acreDebutActivite": "2026-03-01"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "relations": [
+      "net.micro_bnc > net.eurl_ir",
+      "net.micro_bnc > net.eurl_is",
+      "net.micro_bnc > net.sasu",
+      "net.micro_bnc > net.portage"
+    ],
+    "pending": [
+      "Montrer la date de fin de l'Acre et la hausse de cotisations qui suit, dès la saisie (pas seulement dans le cockpit)."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 23197.75,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 19249.07,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 17559.4,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 17601.54,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 17782.72,
+        "tolerance": 1
+      }
+    }
+  }
+}
