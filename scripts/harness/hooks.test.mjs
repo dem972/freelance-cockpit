@@ -103,6 +103,17 @@ test("git: force-push, push to main, --no-verify and env files are blocked", () 
   blocked(bash("git add -f infra/.env"), /never committed/);
 });
 
+test("git: new branches follow <type>-FRC-<n>-<topic>", () => {
+  blocked(bash("git switch -c my-feature"), /does not follow/);
+  blocked(bash("git checkout -b feature-FRC-1-x"), /does not follow/);
+  blocked(bash("git branch feat-frc-2-Upper"), /does not follow/);
+  allowed(bash("git switch -c feat-FRC-0-changes-front"));
+  allowed(bash("git checkout -b fix-FRC-12-vfl-eligibility"));
+  allowed(bash("git branch chore-FRC-3-deps"));
+  allowed(bash("git branch --show-current"));
+  allowed(bash("git branch -d old-branch"));
+});
+
 test("git: ordinary commands are allowed", () => {
   allowed(bash("git status && git diff --stat"));
   allowed(bash("git push -u origin feat-FRC-1-harness"));

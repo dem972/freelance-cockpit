@@ -50,7 +50,8 @@ for (const p of tsc) {
     checks.push([`tsc ${p}/test`, bin("tsc"), ["-p", join(p, "test/tsconfig.json")]]);
 }
 if (projects.size > 0) {
-  const args = ["run", ...[...projects].flatMap((p) => ["--project", p])];
+  // --passWithNoTests: a package without unit tests yet (apps/web) is not a failure.
+  const args = ["run", "--passWithNoTests", ...[...projects].flatMap((p) => ["--project", p])];
   checks.push([`vitest ${[...projects].join(" ")}`, bin("vitest"), args]);
 }
 if (files.some((f) => f.startsWith("scripts/harness/"))) {
