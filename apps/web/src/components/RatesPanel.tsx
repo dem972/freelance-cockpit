@@ -68,7 +68,7 @@ export function RatesPanel({ rates }: { rates: UsedRate[] }) {
                 )}
               </div>
               <code className="text-[11px] break-all text-muted-foreground">{r.key}</code>
-              {r.note !== undefined && <p className="text-xs leading-relaxed">{r.note}</p>}
+              <p className="text-xs leading-relaxed">{r.note}</p>
               <a
                 href={r.source_url}
                 target="_blank"

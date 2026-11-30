@@ -1,0 +1,8 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    // Test helpers (oracle, persona runner) read files; the engine itself (src) stays without Node types.
+    "types": ["node"]
+  },
+  "include": ["."]
+}

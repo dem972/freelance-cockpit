@@ -1,0 +1,53 @@
+{
+  "id": "nadia-frais-reels-eleves",
+  "story": "Nadia, formatrice indépendante, 450 €/jour, 11 jours par mois, en micro, avec 1 700 € de frais par mois (déplacements, location de salles, matériel).",
+  "decision": "Frais réels bien au-delà de l'abattement forfaitaire de 34 % : la micro les ignore, l'EURL à l'IR devient plus intéressante.",
+  "year": 2026,
+  "input": {
+    "tjm": 450,
+    "jours": 11,
+    "fraisMensuels": 1700,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      }
+    ]
+  },
+  "expect": {
+    "relations": ["net.eurl_ir > net.micro_bnc"],
+    "optimizer": {
+      "better": ["statut-eurl_ir"]
+    },
+    "pending": [
+      "Alerte : frais réels supérieurs à l'abattement de 34 % — la micro ne les déduit pas, suggérer la comparaison avec l'EURL à l'IR."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 18809.61,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 25271.86,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 22400.96,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 23232.82,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 21249.94,
+        "tolerance": 1
+      }
+    }
+  }
+}

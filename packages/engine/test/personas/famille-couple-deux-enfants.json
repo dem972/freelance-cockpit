@@ -1,0 +1,61 @@
+{
+  "id": "famille-couple-deux-enfants",
+  "story": "Julien, consultant data en micro, marié, deux enfants (3 parts), conjoint salarié à 45 000 € imposables. 500 €/jour, 140 jours par an. Il a coché le versement libératoire.",
+  "decision": "Versement libératoire refusé : le RFR N-2 du foyer dépasse le plafond par part ; impôt marginal sur le foyer.",
+  "year": 2026,
+  "input": {
+    "tjm": 500,
+    "jours": [12, 12, 12, 12, 12, 12, 10, 10, 12, 12, 12, 12],
+    "fraisMensuels": 200,
+    "rfrNMoins2": 95000,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {
+          "situationFamiliale": "couple",
+          "parts": 3,
+          "autresRevenusImposables": 45000,
+          "versementLiberatoire": true
+        }
+      }
+    ]
+  },
+  "expect": {
+    "warnings": {
+      "micro_bnc": {
+        "present": ["vl_rfr_trop_eleve"]
+      }
+    },
+    "relations": ["impot.micro_bnc > 0"],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 48000,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 35660.14,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 33341.35,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 35089.87,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 29084.35,
+        "tolerance": 1
+      }
+    },
+    "pending": [
+      "BUG: le calcul micro applique quand même le versement libératoire alors que le RFR N-2 dépasse le plafond (warning vl_rfr_trop_eleve) : impôt sous-estimé (≈ 1 540 € au lieu de l'impôt marginal du foyer), net affiché trop optimiste. Attendu : impôt au barème quand le VFL est refusé."
+    ]
+  }
+}
