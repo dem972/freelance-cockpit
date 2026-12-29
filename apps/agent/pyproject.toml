@@ -15,7 +15,7 @@ dependencies = [
   "fastapi==0.142.1",
   "uvicorn==0.54.0",
   # Background and scheduled tasks (weekly rates watch, monthly report).
-  "celery[redis]==5.6.3",
+  "celery[redis]==5.7.0",
   # Postgres + pgvector.
   "psycopg[binary,pool]==3.3.6",
   "pgvector==0.5.0",
