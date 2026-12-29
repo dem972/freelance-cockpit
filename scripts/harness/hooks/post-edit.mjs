@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT, readEvent, recordTouched, rel } from "./lib.mjs";
+import { ROOT, readEvent, recordTouched, rel, toolMissing } from "./lib.mjs";
 
 const event = await readEvent();
 const path = event.tool_input?.file_path;
@@ -36,8 +36,9 @@ if (file.startsWith("apps/agent/") && file.endsWith(".py")) {
   const local = file.slice("apps/agent/".length);
   run("uv", ["run", "--offline", "ruff", "format", local], agent);
   const r = run("uv", ["run", "--offline", "ruff", "check", "--fix", local], agent);
-  if (r.status !== 0 && r.error === undefined) {
-    process.stderr.write(`ruff found problems in ${file}; fix them now:\n${r.stdout}${r.stderr}`);
+  if (!toolMissing(r) && (r.error !== undefined || r.status !== 0)) {
+    const out = `${r.error?.message ?? ""}\n${r.stdout ?? ""}${r.stderr ?? ""}`.trim();
+    process.stderr.write(`ruff found problems in ${file}; fix them now:\n${out}\n`);
     process.exit(2);
   }
 }

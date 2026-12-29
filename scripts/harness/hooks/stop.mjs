@@ -6,7 +6,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ROOT, clearTouched, readEvent, touched } from "./lib.mjs";
+import { ROOT, clearTouched, readEvent, toolMissing, touched } from "./lib.mjs";
 
 const MAX_ROUNDS = 3;
 const event = await readEvent();
@@ -55,7 +55,11 @@ if (projects.size > 0) {
   checks.push([`vitest ${[...projects].join(" ")}`, bin("vitest"), args]);
 }
 if (files.some((f) => f.startsWith("scripts/harness/"))) {
-  checks.push(["harness self-tests", process.execPath, ["--test", "scripts/harness/"]]);
+  checks.push([
+    "harness self-tests",
+    process.execPath,
+    ["--test", "scripts/harness/**/*.test.mjs"],
+  ]);
 }
 if (python) {
   const uv = (args) => ["uv", ["run", "--offline", ...args], "apps/agent"];
@@ -67,9 +71,14 @@ if (python) {
 const failures = [];
 for (const [name, cmd, args, cwd = "."] of checks) {
   const r = spawnSync(cmd, args, { cwd: join(ROOT, cwd), encoding: "utf8", timeout: 240_000 });
-  if (r.error !== undefined) continue; // tool missing on this machine: CI still runs it
-  if (r.status !== 0) {
-    const out = `${r.stdout}${r.stderr}`.trim().split("\n").slice(-40).join("\n");
+  if (toolMissing(r)) continue; // CI still runs it
+  if (r.error !== undefined || r.status !== 0) {
+    // A timeout or an output overflow is a failure too: the check did not finish.
+    const out = `${r.error?.message ?? ""}\n${r.stdout ?? ""}${r.stderr ?? ""}`
+      .trim()
+      .split("\n")
+      .slice(-40)
+      .join("\n");
     failures.push(`### ${name} failed\n${out}`);
   }
 }

@@ -18,6 +18,9 @@ export function block(reason) {
   process.exit(2);
 }
 
+/** spawnSync result: the executable is not installed (as opposed to a timeout, a crash…). */
+export const toolMissing = (r) => r.error?.code === "ENOENT";
+
 export const rel = (file) => relative(ROOT, resolve(ROOT, file)).split("\\").join("/");
 
 export function readIfExists(file) {
@@ -71,13 +74,19 @@ export const OFFICIAL_DOMAINS = [
   "legifrance.gouv.fr",
 ];
 
+const isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+
 export function rateProblems(table, previous) {
   const problems = [];
-  if (typeof table !== "object" || table === null || typeof table.rates !== "object") {
+  if (!isRecord(table) || !isRecord(table.rates)) {
     return ['the file must be {"year": <n>, "rates": {...}}'];
   }
   for (const [key, r] of Object.entries(table.rates)) {
     const where = `rates["${key}"]`;
+    if (!isRecord(r)) {
+      problems.push(`${where}: must be an object {value, unit, source_url, verified_on, note}`);
+      continue;
+    }
     const host = /^https:\/\/([^/:?#]+)/.exec(r.source_url ?? "")?.[1];
     if (host === undefined || !OFFICIAL_DOMAINS.some((d) => host === d || host.endsWith(`.${d}`)))
       problems.push(`${where}: source_url must be https on ${OFFICIAL_DOMAINS.join(", ")}`);
@@ -115,10 +124,20 @@ export function verifiedEntries(node, path = "$", out = new Map()) {
   return out;
 }
 
-/** Lines of the oracle test that hold tolerances. */
-export const toleranceLines = (text) =>
-  text
-    .split("\n")
-    .map((l) => l.trim())
-    .filter((l) => /MONTHLY_ROUNDING\s*=|toBeLessThanOrEqual\(|TOLERANCE/.test(l))
-    .sort();
+/**
+ * Tolerances of the oracle test: their declarations and the full argument of every matcher that
+ * uses one, also when it spans several lines. Layout is ignored (whitespace, trailing comma).
+ */
+export function tolerances(text) {
+  const found = text.split("\n").filter((l) => /MONTHLY_ROUNDING\s*=|TOLERANCE/.test(l));
+  for (const m of text.matchAll(/toBeLessThanOrEqual\(/g)) {
+    const start = m.index + m[0].length;
+    let end = start;
+    for (let depth = 1; end < text.length; end++) {
+      if (text[end] === "(") depth++;
+      else if (text[end] === ")" && --depth === 0) break;
+    }
+    found.push(`${m[0]}${text.slice(start, end).trim().replace(/,$/, "")})`);
+  }
+  return found.map((l) => l.trim().replace(/\s+/g, " ")).sort();
+}

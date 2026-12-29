@@ -8,7 +8,7 @@ import {
   readIfExists,
   rateProblems,
   rel,
-  toleranceLines,
+  tolerances,
   verifiedEntries,
 } from "./lib.mjs";
 
@@ -45,8 +45,8 @@ if (/^packages\/engine\/rates\/\d{4}\.json$/.test(file)) {
 
 // 2. Oracle tolerances are owned by the human.
 if (file === "packages/engine/src/oracle.test.ts" && before !== null) {
-  const a = toleranceLines(before).join("\n");
-  const b = toleranceLines(after).join("\n");
+  const a = tolerances(before).join("\n");
+  const b = tolerances(after).join("\n");
   if (a !== b) {
     block(
       "Blocked: oracle tolerances are owned by the maintainer (CLAUDE.md, invariant 5). " +
