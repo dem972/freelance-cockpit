@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: pgvector/pgvector:0.8.6-pg16
+        image: pgvector/pgvector:1.0.0-pg16
         env:
           POSTGRES_USER: test
           POSTGRES_PASSWORD: test

@@ -73,6 +73,15 @@ upload fails the backup (visible in `docker compose logs backup`).
 - Upgrading from `postgres:16-alpine` to `pgvector/pgvector:0.8.6-pg16` (musl → glibc collation):
   after the first start on an existing volume, run
   `docker compose exec db psql -U cockpit -d cockpit -c "REINDEX DATABASE cockpit;"`.
+- Upgrading from `pgvector/pgvector:0.8.6-pg16` to `1.0.0-pg16` (Debian 12 → 13, new glibc
+  collation): take a backup, then after the first start on an existing volume run
+
+  ```sh
+  docker compose exec db psql -U cockpit -d cockpit \
+    -c "ALTER EXTENSION vector UPDATE" \
+    -c "REINDEX DATABASE cockpit" \
+    -c "ALTER DATABASE cockpit REFRESH COLLATION VERSION"
+  ```
 
 ## 6. Source link (AGPL)
 
