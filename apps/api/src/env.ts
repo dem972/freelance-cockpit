@@ -20,7 +20,7 @@ const Env = z
       [e.CF_ACCESS_TEAM_DOMAIN, e.CF_ACCESS_AUD, e.ALLOWED_EMAILS].every(
         (v) => (v ?? "").trim() !== "",
       ),
-    { message: "AUTH_MODE=access needs CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD and ALLOWED_EMAILS" },
+    { error: "AUTH_MODE=access needs CF_ACCESS_TEAM_DOMAIN, CF_ACCESS_AUD and ALLOWED_EMAILS" },
   );
 export type Env = z.infer<typeof Env>;
 

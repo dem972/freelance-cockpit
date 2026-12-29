@@ -30,15 +30,15 @@ export const TransactionInput = z
     deadlineId: Id.nullable(),
   })
   .refine((t) => t.kind !== "encaissement" || t.amount > 0, {
-    message: "Un encaissement est positif",
+    error: "Un encaissement est positif",
     path: ["amount"],
   })
   .refine((t) => t.kind !== "frais_pro" || t.amount < 0, {
-    message: "Un frais est négatif",
+    error: "Un frais est négatif",
     path: ["amount"],
   })
   .refine((t) => t.vatAmount <= Math.abs(t.amount), {
-    message: "La TVA dépasse le montant",
+    error: "La TVA dépasse le montant",
     path: ["vatAmount"],
   });
 export type TransactionInput = z.infer<typeof TransactionInput>;
