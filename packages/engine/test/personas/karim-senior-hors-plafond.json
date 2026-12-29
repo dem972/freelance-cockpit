@@ -1,0 +1,57 @@
+{
+  "id": "karim-senior-hors-plafond",
+  "story": "Karim, développeur backend senior, 600 €/jour, 200 jours facturés en 2026, micro-entreprise depuis 2022, seul, revenu fiscal N-2 élevé.",
+  "decision": "CA très au-dessus du plafond micro : la micro ne sera plus possible ; pas de versement libératoire (RFR trop élevé).",
+  "year": 2026,
+  "input": {
+    "tjm": 600,
+    "jours": [17, 17, 17, 17, 16, 17, 17, 16, 17, 17, 16, 16],
+    "fraisMensuels": 150,
+    "rfrNMoins2": 85000,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      }
+    ]
+  },
+  "expect": {
+    "warnings": {
+      "micro_bnc": {
+        "present": ["plafond_micro_depasse", "tva_seuil_majore_depasse"]
+      }
+    },
+    "pending": [
+      "BUG: l'optimiseur propose « Opter pour le versement libératoire » (+14 k€, 1re option) alors que le RFR N-2 dépasse le plafond (warning vl_rfr_trop_eleve) : le VFL n'est pas accessible, l'option doit être exclue ou calculée au barème. Attendu : optimizer.not_better = [\"vl-true\"].",
+      "Plafond micro dépassé : dire que la micro ne sera plus possible après deux années consécutives au-dessus du plafond, et comparer EURL/SASU pour l'année suivante.",
+      "Optimiseur : ne pas classer une option micro comme meilleure sans signaler qu'elle n'est pas durable au-delà du plafond."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 70376.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 63887.26,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 62163.29,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 62326.51,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 49901.51,
+        "tolerance": 1
+      }
+    }
+  }
+}

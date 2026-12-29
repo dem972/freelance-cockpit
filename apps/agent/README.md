@@ -1,7 +1,8 @@
 # copilot (apps/agent)
 
 Agents of Finance Cockpit, in Python: LangGraph for the graphs, Celery for background and
-scheduled tasks, Postgres + pgvector for memory, OpenAI for the models.
+scheduled tasks, Postgres + pgvector for memory. Chat models: Claude (official `anthropic` SDK,
+default when `ANTHROPIC_API_KEY` is set) or OpenAI. Embeddings: OpenAI only (optional).
 
 ## Principles
 
@@ -12,13 +13,17 @@ scheduled tasks, Postgres + pgvector for memory, OpenAI for the models.
   app shows the exact action, and nothing is sent to the API until the user approves. Every
   decision is recorded in `agent_proposals`.
 - **Tool output is data.** Labels, notes and fetched pages never become instructions.
-- **Without `OPENAI_API_KEY`** the app works; the copilot answers 503 with a clear message.
+- **Without any key** the app works; the copilot answers 503 with a clear message. With only
+  `ANTHROPIC_API_KEY`, everything works except knowledge search and the copilot's memory
+  (they need OpenAI embeddings).
 
 ## Layout
 
 | Module          | Role                                                                 |
 | --------------- | -------------------------------------------------------------------- |
 | `config.py`     | Settings from the environment (`infra/.env`)                         |
+| `llm.py`        | Chat provider choice (`LLM_PROVIDER`), chat models, OpenAI embeddings |
+| `llm_anthropic.py` | Claude as a LangChain chat model on the official `anthropic` SDK  |
 | `auth.py`       | Cloudflare Access JWT verification (same rules as the API)           |
 | `api_client.py` | Calls to the API with the internal service token                     |
 | `tools.py`      | Read tools (cockpit, simulate, knowledge…) and confirmed write tools |

@@ -1,0 +1,55 @@
+{
+  "id": "eurl-is-petit-capital",
+  "story": "Marc, EURL à l'IS avec 1 000 € de capital, 550 €/jour, 15 jours par mois, se verse 30 % en rémunération et le reste en dividendes.",
+  "decision": "Dividendes au-delà de 10 % du capital et des comptes courants : soumis aux cotisations TNS.",
+  "year": 2026,
+  "input": {
+    "tjm": 550,
+    "jours": 15,
+    "fraisMensuels": 300,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {
+          "statut": "eurl_is",
+          "partRemuneration": 0.3,
+          "capitalEtComptesCourants": 1000
+        }
+      }
+    ]
+  },
+  "expect": {
+    "warnings": {
+      "eurl_is": {
+        "present": ["estimation_dividendes_tns"]
+      }
+    },
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 57152.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 52069.85,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 43206.96,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 53635.55,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 41809.31,
+        "tolerance": 1
+      }
+    }
+  }
+}

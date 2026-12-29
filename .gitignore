@@ -12,3 +12,9 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
+# Claude Code: personal settings and tool state stay local (.claude/settings.json is shared).
+.claude/settings.local.json
+.claude/.cc-writes/
+# Playwright
+test-results/
+playwright-report/

@@ -3,7 +3,7 @@ name: finance-cockpit
 # backend:      internal only, db, api and redis have no route to the outside world.
 # edge:         web, and cloudflared which dials out to Cloudflare.
 # egress:       backup, which uploads to the remote bucket.
-# agent-egress: agent services, which call OpenAI and fetch official sources.
+# agent-egress: agent services, which call Anthropic / OpenAI and fetch official sources.
 networks:
   backend:
     internal: true
@@ -95,6 +95,11 @@ services:
       REDIS_URL: redis://redis:6379/0
       API_URL: http://api:3000/api
       AGENT_API_TOKEN: ${AGENT_API_TOKEN:?set AGENT_API_TOKEN (openssl rand -hex 32)}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      ANTHROPIC_MODEL_FAST: ${ANTHROPIC_MODEL_FAST:-claude-haiku-5-5}
+      ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-medium}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.1-sol}
       OPENAI_MODEL_FAST: ${OPENAI_MODEL_FAST:-gpt-6-luna}

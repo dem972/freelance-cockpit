@@ -1,0 +1,53 @@
+{
+  "id": "thomas-sasu-100k",
+  "story": "Thomas, consultant SAP en SASU, 625 €/jour, 160 jours par an, 400 € de frais mensuels, se verse 60 % du résultat en salaire.",
+  "decision": "SASU : arbitrage rémunération / dividendes.",
+  "year": 2026,
+  "input": {
+    "tjm": 625,
+    "jours": [14, 14, 14, 14, 14, 14, 12, 8, 14, 14, 14, 14],
+    "fraisMensuels": 400,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {
+          "statut": "sasu",
+          "partRemuneration": 0.6
+        }
+      }
+    ]
+  },
+  "expect": {
+    "relations": ["net.sasu > 0"],
+    "pending": [
+      "Montrer ce que coûte une rémunération plus basse en protection sociale (retraite, indemnités journalières) : le net seul ne suffit pas pour choisir la part de salaire."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 56496.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 51964.41,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 49732.02,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 51773.15,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 41698.7,
+        "tolerance": 1
+      }
+    }
+  }
+}

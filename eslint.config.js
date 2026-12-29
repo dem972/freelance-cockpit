@@ -27,4 +27,72 @@ export default tseslint.config(
     files: ["apps/web/**/*.{ts,tsx}"],
     ...reactHooks.configs.flat.recommended,
   },
+  // Harness scripts: plain Node ESM, outside the TypeScript projects.
+  {
+    files: ["scripts/**/*.mjs"],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly" },
+      parserOptions: { projectService: false, program: null },
+    },
+  },
+  // Engine invariants (CONTRIBUTING.md, packages/engine/README.md), enforced rather than hoped for.
+  // An exception needs an inline `eslint-disable-next-line <rule> -- <reason>`.
+  {
+    files: ["packages/engine/src/**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: "Engine is pure: no implicit date. Take the date (IsoDate) as a parameter.",
+        },
+        {
+          selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+          message: "Engine is pure: no implicit date. Take the date (IsoDate) as a parameter.",
+        },
+        {
+          selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+          message: "Engine is deterministic: no randomness.",
+        },
+        {
+          selector: "Literal[raw=/^0?\\.\\d+$/]",
+          message:
+            "Rate-like literal. Rates and thresholds live in packages/engine/rates/<year>.json with source_url and verified_on.",
+        },
+        {
+          selector: "CallExpression[callee.property.name='toFixed']",
+          message:
+            "Money is integer cents: round with applyRate/eurosToCents (money.ts), format with Intl.",
+        },
+        {
+          selector: "CallExpression[callee.name='parseFloat']",
+          message: "Money is integer cents: no float parsing in the engine.",
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["node:*", "fs", "fs/*", "http", "https", "net", "child_process", "path"],
+              message: "Engine is pure: no disk, network or process access.",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        ...[
+          "fetch",
+          "XMLHttpRequest",
+          "WebSocket",
+          "localStorage",
+          "sessionStorage",
+          "process",
+        ].map((name) => ({ name, message: "Engine is pure: no I/O or environment access." })),
+      ],
+    },
+  },
 );
