@@ -2,8 +2,23 @@
 // Each test cleans up what it creates.
 import { expect, test } from "@playwright/test";
 
-test("@backend a client payment can be added, then deleted", async ({ page }) => {
-  const label = `E2E client ${String(Date.now())}`;
+const LABEL_PREFIX = "E2E client ";
+
+// Through the API, so nothing stays in the ledger when a step of the test fails.
+test.afterEach(async ({ request }, { testId, retry }) => {
+  const label = `${LABEL_PREFIX}${testId}-${String(retry)}`;
+  const res = await request.get("/api/transactions");
+  expect(res.ok()).toBe(true);
+  const rows = (await res.json()) as { id: number; label: string }[];
+  for (const row of rows.filter((r) => r.label === label))
+    expect((await request.delete(`/api/transactions/${String(row.id)}`)).ok()).toBe(true);
+});
+
+test("@backend a client payment can be added, then deleted", async ({ page }, {
+  testId,
+  retry,
+}) => {
+  const label = `${LABEL_PREFIX}${testId}-${String(retry)}`;
   await page.goto("/saisie");
 
   const form = page.locator("form").filter({ hasText: "Nouveau mouvement" });
@@ -18,7 +33,7 @@ test("@backend a client payment can be added, then deleted", async ({ page }) =>
   await expect(row).toContainText("€");
 
   await row.getByRole("button", { name: `Supprimer ${label}` }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Supprimer" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Supprimer" }).click();
   await expect(page.getByText("Mouvement supprimé")).toBeVisible();
   await expect(row).toHaveCount(0);
 });
