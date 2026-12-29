@@ -37,7 +37,14 @@ const ByStatut = z.partialRecord(Statut, Expected);
 export const RELATION =
   /^(net|cotisations|impot|cfp|ca)\.([a-z_]+)\s*(>=|<=|>|<|==)\s*(?:(net|cotisations|impot|cfp|ca)\.([a-z_]+)|(-?\d+(?:\.\d+)?))$/;
 
-const Patch = z.object({ validFrom: IsoDate, settings: Settings.partial() });
+/** Settings as written in a persona: the amounts are euros, not the engine's integer cents. */
+export const PersonaSettings = Settings.extend({
+  autresRevenusImposables: Euros,
+  capitalEtComptesCourants: Euros,
+}).partial();
+export type PersonaSettings = z.infer<typeof PersonaSettings>;
+
+const Patch = z.object({ validFrom: IsoDate, settings: PersonaSettings });
 
 const Transaction = z.object({
   id: z.number().int(),

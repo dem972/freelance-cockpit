@@ -20,7 +20,13 @@ import { optimize } from "../src/optimize.js";
 import { monthsFromTjm } from "../src/simulate.js";
 import { compareStatuts } from "../src/societe.js";
 import type { Breakdown, YearInput } from "../src/types.js";
-import { Persona, RELATION, type Expected, type Metric } from "./persona-schema.js";
+import {
+  Persona,
+  PersonaSettings,
+  RELATION,
+  type Expected,
+  type Metric,
+} from "./persona-schema.js";
 
 const DIR = join(import.meta.dirname, "personas");
 const UPDATE = process.env.PERSONAS_UPDATE === "1";
@@ -29,9 +35,7 @@ const euros = (c: number) => c / 100;
 
 /** Settings amounts are cents in the engine, euros in the persona files. */
 const CENTS_SETTINGS = ["autresRevenusImposables", "capitalEtComptesCourants"] as const;
-function settingsFromEuros(s: {
-  [K in keyof Settings]?: Settings[K] | undefined;
-}): Partial<Settings> {
+function settingsFromEuros(s: PersonaSettings): Partial<Settings> {
   // Drop undefined keys (exactOptionalPropertyTypes) and convert euro amounts to cents.
   const out = Object.fromEntries(
     Object.entries(s).filter(([, v]) => v !== undefined),
@@ -136,6 +140,11 @@ function cockpitAlerts(p: Persona): string[] {
   return alerts.map((a) => a.key);
 }
 
+it("persona settings are written in euros, cents included", () => {
+  const s = PersonaSettings.parse({ capitalEtComptesCourants: 1000.5 });
+  expect(settingsFromEuros(s)).toEqual({ capitalEtComptesCourants: 100_050 });
+});
+
 const matches = (key: string, pattern: string) =>
   pattern.endsWith("*") ? key.startsWith(pattern.slice(0, -1)) : key === pattern;
 
@@ -153,7 +162,10 @@ describe.each(files)("persona %s", (file) => {
 
   // --- expected amounts -------------------------------------------------------------
   for (const m of ["net", "cotisations", "impot"] as const) {
-    const entries = Object.entries(p.expect[m]) as [Statut, Expected][];
+    // When refreshing, the old snapshots are about to be replaced; verified values still count.
+    const entries = (Object.entries(p.expect[m]) as [Statut, Expected][]).filter(
+      ([, e]) => !(UPDATE && e.level === "snapshot"),
+    );
     it.each(entries)(`${m} %s`, (statut, e) => {
       const b = results.get(statut);
       expect(b, `no result for ${statut}`).toBeDefined();
