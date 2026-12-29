@@ -12,6 +12,9 @@ if (typeof command !== "string") process.exit(0);
 const segments = command.split(/&&|\|\||;|\n/).map((s) => s.trim());
 const git = segments.filter((s) => /(^|\s)git\s/.test(` ${s}`));
 
+/** Branch naming rule (CLAUDE.md, Conventions). */
+const BRANCH = /^(feat|fix|chore)-FRC-\d+-[a-z0-9]+(-[a-z0-9]+)*$/;
+
 const branch = () =>
   spawnSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
     cwd: ROOT,
@@ -31,6 +34,13 @@ for (const s of git) {
     if (branch() === "main")
       block("Blocked: no commit on main. Create a branch `feat-FRC-<n>-<slug>` first.");
   }
+  const created =
+    /\bgit\b.*\b(?:checkout\s+-[bB]|switch\s+(?:-c|-C|--create)|branch)\s+(?!-)(\S+)/.exec(s)?.[1];
+  if (created !== undefined && !BRANCH.test(created))
+    block(
+      `Blocked: branch "${created}" does not follow <feat|fix|chore>-FRC-<n>-<topic> ` +
+        "(e.g. feat-FRC-0-changes-front).",
+    );
   if (/--no-verify\b/.test(s)) block("Blocked: do not skip git hooks (--no-verify).");
   if (/\bgit\b.*\bpush\b/.test(s) && /(\s--force\b|\s-f\b|\s--force-with-lease\b|\s\+\S)/.test(s))
     block("Blocked: no force-push. Ask the maintainer.");

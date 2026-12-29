@@ -92,6 +92,11 @@ After an engine change, ask the `tax-rules-reviewer` subagent for an independent
 ## Conventions
 
 - UI text in **French**; code, comments, docs and commit messages in **English**.
+- Types: `feat` (feature), `fix` (bug fix), `chore` (tooling, deps, docs, refactor without
+  behaviour change). `FRC-<n>` is the ticket number.
+- Branches: `<type>-FRC-<n>-<topic>`, topic in lower-kebab-case, e.g. `feat-FRC-0-changes-front`.
+  Enforced by the pre-bash hook when a branch is created.
+- Commit subjects: `<type>(FRC-<n>): <summary>`, e.g. `feat(FRC-0): Geist font for the UI`.
 - Commits: one topic each, **signed off** (`git commit -s`, the CI DCO check rejects others);
   the maintainer also signs with GPG, so leave committing to them when GPG is unavailable.
-- Branches: `feat-FRC-<n>-<slug>`. Never commit `infra/.env` or `infra/docker-compose.local.yml`.
+- Never commit `infra/.env` or `infra/docker-compose.local.yml`.
