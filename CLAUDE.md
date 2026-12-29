@@ -12,7 +12,7 @@ features.** Every displayed amount comes from the tested engine; the copilot nev
 | `packages/shared` | Types + zod schemas (`Settings`, `RateTable`, ledger).                             |
 | `apps/api`        | Hono + Drizzle (Postgres 16 + pgvector). Tests use PGlite, no Docker needed.       |
 | `apps/web`        | React + Vite + shadcn/ui (`components/ui` is vendored: regenerate, don't edit).    |
-| `apps/agent`      | Python 3.13: LangGraph copilot, Celery tasks, rates watch. Claude via `anthropic`. |
+| `apps/agent`      | Python 3.15: LangGraph copilot, Celery tasks, rates watch. Claude via `anthropic`. |
 | `db/migrations`   | Drizzle SQL migrations, shared by API and agent.                                   |
 | `infra`           | Docker Compose, nginx, backups. `infra/.env` is local and never committed.         |
 | `scripts/harness` | Checks used by CI and by the Claude Code hooks.                                    |
