@@ -77,11 +77,14 @@ upload fails the backup (visible in `docker compose logs backup`).
   collation): take a backup, then after the first start on an existing volume run
 
   ```sh
-  docker compose exec db psql -U cockpit -d cockpit \
+  docker compose exec db psql -U cockpit -d cockpit -v ON_ERROR_STOP=1 \
     -c "ALTER EXTENSION vector UPDATE" \
     -c "REINDEX DATABASE cockpit" \
     -c "ALTER DATABASE cockpit REFRESH COLLATION VERSION"
   ```
+
+  It stops at the first error: fix the cause and run it again, so the collation version is only
+  refreshed (which hides the mismatch warning) once every index is rebuilt.
 
 ## 6. Source link (AGPL)
 
