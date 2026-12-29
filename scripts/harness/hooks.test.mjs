@@ -115,6 +115,8 @@ test("git: commit needs a sign-off and keeps GPG", () => {
   blocked(bash('git commit -m "x"'), /signed off/);
   blocked(bash('git -C apps commit -am "-s"'), /signed off/);
   blocked(bash("(git commit -ms)"), /signed off/);
+  blocked(bash("GIT_EDITOR=true sudo -E git commit -m x"), /signed off/);
+  blocked(bash("if true; then git commit -m x; fi"), /signed off/);
   blocked(bash(`bash -c 'cd x; git commit -m "y"'`), /signed off/);
   blocked(bash("cat > f <<'E'\ndon't\nE\ngit commit -m x"), /signed off/);
   blocked(bash('cd apps && git commit -s --no-gpg-sign -m "x"'), /GPG/);
@@ -126,6 +128,12 @@ test("git: force-push, push to main, --no-verify and env files are blocked", () 
   blocked(bash("git push origin main"), /main/);
   blocked(bash("git push --no-verify origin feat-x"), /no-verify/); // same on any branch
   blocked(bash("git add -f infra/.env"), /never committed/);
+});
+
+test("git: changing branch and committing takes two commands", () => {
+  blocked(bash("git switch main && git commit -s -m x"), /two separate commands/);
+  blocked(bash("git checkout -b feat-FRC-1-x; git commit -s -m x"), /two separate commands/);
+  allowed(bash("git switch main && git status"));
 });
 
 test("git: new branches follow <type>-FRC-<n>-<topic>", () => {
@@ -145,6 +153,8 @@ test("git: ordinary commands are allowed", () => {
   allowed(bash("git push -u origin feat-FRC-2-" + "main-menu")); // "main" inside a branch name
   allowed(bash("git push -u origin feat-FRC-1-commit-guard")); // "commit" in a branch name
   allowed(bash("git log --oneline --grep='commit'"));
+  allowed(bash("printf '%s\\n' git commit")); // printed, not run
+  allowed(bash("grep -rn git commit.md"));
   allowed(bash('git log --grep="a && git commit"')); // a separator inside quotes
   allowed(bash("cat > notes.md <<'E'\ngit commit -m x\nE")); // text written to a file
   allowed(bash("ls -la"));

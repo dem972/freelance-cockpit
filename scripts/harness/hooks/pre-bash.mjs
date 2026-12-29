@@ -51,10 +51,14 @@ function commands(shell) {
 // Global git options followed by a separate value: `git -C dir commit`.
 const WITH_VALUE = new Set(["-c", "-C", "--git-dir", "--work-tree", "--namespace"]);
 
-/** {sub, args, words} of a git command, or null. `sudo git …` and `VAR=x git …` count. */
+// What may stand before the command itself: assignments, wrappers and their options, keywords.
+const BEFORE_COMMAND =
+  /^(\w+=.*|-.*|\d+[smh]?|sudo|env|command|exec|nohup|time|timeout|nice|xargs|if|then|elif|else|while|until|do|!|\{)$/s;
+
+/** {sub, args, words} of a git command, or null. `sudo git …` counts, `echo git …` does not. */
 function parseGit(words) {
-  const at = words.findIndex((w) => w === "git" || w.endsWith("/git"));
-  if (at === -1) return null;
+  const at = words.findIndex((w) => !BEFORE_COMMAND.test(w));
+  if (at === -1 || !/(^|\/)git$/.test(words[at])) return null;
   let i = at + 1;
   while (words[i]?.startsWith("-")) i += WITH_VALUE.has(words[i]) ? 2 : 1;
   return { sub: words[i], args: words.slice(i + 1), words: words.slice(at) };
@@ -77,9 +81,15 @@ function createdBranch({ sub, args }) {
   return at === -1 ? undefined : args[at + 1];
 }
 
+/** `git checkout -- file` restores files; other checkout / switch forms may change branch. */
+const changesBranch = ({ sub, args }) =>
+  sub === "switch" || (sub === "checkout" && !args.includes("--"));
+
+let branchChanged = false;
 for (const g of commands(command).map(parseGit)) {
   if (g === null) continue;
   const { sub, args, words } = g;
+  branchChanged ||= changesBranch(g);
   if (sub === "commit") {
     // -s, alone or grouped (-as), but not the value of -m, -F, -C, -c or -t (-ms = message "s").
     const flags = args.filter((_, i) => !/^-[^-mFCct]*[mFCct]$/.test(args[i - 1] ?? ""));
@@ -90,6 +100,11 @@ for (const g of commands(command).map(parseGit)) {
     if (words.some((w) => w === "--no-gpg-sign" || /^commit\.gpgsign\s*=\s*false$/i.test(w)))
       block(
         "Blocked: the maintainer signs commits with GPG; do not disable it. Leave the commit to them.",
+      );
+    // The branch is read before the command runs, so it must not change on the way.
+    if (branchChanged)
+      block(
+        "Blocked: change branch and commit in two separate commands, so the branch is checked.",
       );
     if (branch() === "main")
       block("Blocked: no commit on main. Create a branch `feat-FRC-<n>-<slug>` first.");
