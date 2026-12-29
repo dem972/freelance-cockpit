@@ -59,7 +59,7 @@ def store() -> Store:
 
 @app.task(name="copilot.index_knowledge")  # type: ignore[untyped-decorator]
 def index_knowledge_task() -> int:
-    if not settings.ai_enabled:
+    if not settings.embeddings_enabled:
         return 0
     return index_knowledge(ApiClient(settings), store(), embedder(settings), date.today().year)
 
@@ -93,7 +93,7 @@ def rates_watch_task() -> int:
         _fetch,
         date.today(),
         extractor=llm_extractor(chat_model(settings, fast=True)) if ai else None,
-        embed=embedder(settings) if ai else None,
+        embed=embedder(settings) if settings.embeddings_enabled else None,
         npm_latest=_npm_latest,
     )
     s.finish_run(run_id, summary.as_dict())

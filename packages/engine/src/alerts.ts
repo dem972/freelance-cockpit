@@ -39,6 +39,7 @@ export interface AlertOptions {
 }
 
 export function computeAlerts(data: CockpitData, options: AlertOptions = {}): Alert[] {
+  // eslint-disable-next-line no-restricted-syntax -- app alert threshold, not a fiscal rate
   const { deadlineSoonDays = 10, acreSoonDays = 60, behindPlanRatio = 0.2 } = options;
   const alerts: Alert[] = [];
   const { asOf } = data;

@@ -3,7 +3,7 @@ name = "copilot"
 version = "0.0.0"
 description = "Finance Cockpit agents: copilot chat, reports, rates watch (LangGraph + Celery)"
 license = "AGPL-3.0-or-later"
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.15,<3.16"
 dependencies = [
   # Agent graphs with human-in-the-loop interrupts and Postgres checkpoints.
   "langgraph==1.2.12",
@@ -26,6 +26,8 @@ dependencies = [
   "pydantic-settings==2.15.0",
   # Main text of official web pages, for the rates watch.
   "trafilatura==2.2.0",
+  # Claude chat models (Sonnet / Haiku) through the official SDK; see llm_anthropic.py.
+  "anthropic==1.9.0",
 ]
 
 [dependency-groups]
@@ -40,7 +42,7 @@ packages = ["src/copilot"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py313"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
@@ -48,7 +50,7 @@ ignore = ["S101"]
 
 [tool.mypy]
 strict = true
-python_version = "3.13"
+python_version = "3.15"
 mypy_path = "src"
 packages = ["copilot"]
 
@@ -62,4 +64,4 @@ markers = ["integration: needs a Postgres with pgvector (DATABASE_URL)"]
 
 [tool.uv]
 # Supply-chain cooldown: nothing published in the last two weeks, transitive deps included.
-exclude-newer = "2026-09-30T00:00:00Z"
+exclude-newer = "2026-12-15T00:00:00Z"

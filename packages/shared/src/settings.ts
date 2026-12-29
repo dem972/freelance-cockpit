@@ -57,7 +57,7 @@ export const SettingsTimeline = z
   .array(SettingsPatch)
   .min(1)
   .refine((t) => Settings.safeParse(t[0]?.settings).success, {
-    message: "Le premier réglage doit être complet",
+    error: "Le premier réglage doit être complet",
   });
 export type SettingsTimeline = z.infer<typeof SettingsTimeline>;
 

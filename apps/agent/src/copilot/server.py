@@ -90,9 +90,13 @@ def create_app(deps_factory: Callable[[], Deps], verify: Callable[[Request], str
         year = d.today().year
         try:
             model = d.model()
-            embed = d.embed() if d.embed is not None else None
         except AiDisabledError as e:
             raise HTTPException(status_code=503, detail=str(e)) from e
+        try:
+            # Optional: without embeddings the copilot works, minus knowledge search and memory.
+            embed = d.embed() if d.embed is not None else None
+        except AiDisabledError:
+            embed = None
         tools = make_tools(d.api, year, d.store, embed, thread_id)
         return build_copilot(model, tools, d.checkpointer, year, d.today())
 

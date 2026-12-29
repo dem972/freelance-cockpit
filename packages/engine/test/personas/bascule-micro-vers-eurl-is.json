@@ -1,0 +1,60 @@
+{
+  "id": "bascule-micro-vers-eurl-is",
+  "story": "Paul passe de la micro à une EURL à l'IS au 1er juillet 2026 : 550 €/jour, 16 jours par mois.",
+  "decision": "Changement de statut en cours d'année : le calcul micro doit le signaler.",
+  "year": 2026,
+  "input": {
+    "tjm": 550,
+    "jours": 16,
+    "fraisMensuels": 200,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      },
+      {
+        "validFrom": "2026-07-01",
+        "settings": {
+          "statut": "eurl_is"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "warnings": {
+      "micro_bnc": {
+        "present": ["statut_non_micro"]
+      }
+    },
+    "pending": [
+      "Changement de statut en cours d'année : calculer la micro jusqu'au 30/06 puis l'EURL IS (aujourd'hui chaque statut est calculé sur toute l'année)."
+    ],
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 61942.41,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 56176.41,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 54194.34,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 55574.22,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 44251.36,
+        "tolerance": 1
+      }
+    }
+  }
+}

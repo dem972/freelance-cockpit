@@ -40,7 +40,7 @@ infra/            Docker Compose, nginx, Cloudflare Tunnel + Access, encrypted b
 - **EURL, SASU, portage** use modele-social for contributions and corporate tax; income tax uses
   the engine's own sourced barème. Portage is returned as a range.
 - Read more: [engine](packages/engine/README.md) · [agents](apps/agent/README.md) ·
-  [deployment](infra/README.md) · [design brief (FR)](BRIEF.md).
+  [deployment](infra/README.md).
 
 ## Quick start (local)
 

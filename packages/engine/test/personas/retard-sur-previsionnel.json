@@ -1,0 +1,93 @@
+{
+  "id": "retard-sur-previsionnel",
+  "story": "Emma, développeuse mobile en micro, prévoyait 18 jours par mois à 500 € ; de janvier à juin elle n'encaisse que 6 000 € par mois.",
+  "decision": "CA réalisé nettement sous le prévisionnel : alerte de retard, sans alerte de trésorerie.",
+  "year": 2026,
+  "input": {
+    "tjm": 500,
+    "jours": 18,
+    "fraisMensuels": 100,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {}
+      }
+    ]
+  },
+  "cockpit": {
+    "asOf": "2026-06-30",
+    "openingBalance": 20000,
+    "projection": true,
+    "transactions": [
+      {
+        "id": 1,
+        "date": "2026-01-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      },
+      {
+        "id": 2,
+        "date": "2026-02-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      },
+      {
+        "id": 3,
+        "date": "2026-03-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      },
+      {
+        "id": 4,
+        "date": "2026-04-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      },
+      {
+        "id": 5,
+        "date": "2026-05-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      },
+      {
+        "id": 6,
+        "date": "2026-06-05",
+        "amount": 6000,
+        "kind": "encaissement"
+      }
+    ]
+  },
+  "expect": {
+    "alerts": {
+      "present": ["behind-plan-*"],
+      "absent": ["coverage-low-*"]
+    },
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 64448.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 58071.25,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 56196.19,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 57269.6,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 45637.71,
+        "tolerance": 1
+      }
+    }
+  }
+}

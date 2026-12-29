@@ -1,0 +1,48 @@
+{
+  "id": "cipav-architecte",
+  "story": "Claire, architecte d'intérieur (profession réglementée, affiliée à la Cipav), micro-entreprise, 450 €/jour, 10 jours par mois, 300 € de frais mensuels.",
+  "decision": "Caisse Cipav : taux de cotisations micro différent du régime général.",
+  "year": 2026,
+  "input": {
+    "tjm": 450,
+    "jours": 10,
+    "fraisMensuels": 300,
+    "timeline": [
+      {
+        "validFrom": "2026-01-01",
+        "settings": {
+          "caisse": "cipav"
+        }
+      }
+    ]
+  },
+  "expect": {
+    "net": {
+      "micro_bnc": {
+        "level": "snapshot",
+        "value": 33968.01,
+        "tolerance": 1
+      },
+      "eurl_ir": {
+        "level": "snapshot",
+        "value": 31933.11,
+        "tolerance": 1
+      },
+      "eurl_is": {
+        "level": "snapshot",
+        "value": 29878.15,
+        "tolerance": 1
+      },
+      "sasu": {
+        "level": "snapshot",
+        "value": 29329.81,
+        "tolerance": 1
+      },
+      "portage": {
+        "level": "snapshot",
+        "value": 25797.21,
+        "tolerance": 1
+      }
+    }
+  }
+}

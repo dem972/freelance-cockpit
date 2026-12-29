@@ -3,7 +3,7 @@ name: finance-cockpit
 # backend:      internal only, db, api and redis have no route to the outside world.
 # edge:         web, and cloudflared which dials out to Cloudflare.
 # egress:       backup, which uploads to the remote bucket.
-# agent-egress: agent services, which call OpenAI and fetch official sources.
+# agent-egress: agent services, which call Anthropic / OpenAI and fetch official sources.
 networks:
   backend:
     internal: true
@@ -18,7 +18,7 @@ volumes:
 services:
   db:
     # Postgres 16 + pgvector (embeddings for the agents).
-    image: pgvector/pgvector:0.8.6-pg16
+    image: pgvector/pgvector:1.0.0-pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: cockpit
@@ -72,7 +72,7 @@ services:
 
   redis:
     # Celery broker only (no business data); not persisted, internal network.
-    image: redis:8.8.3-alpine
+    image: redis:8.12.2-alpine
     restart: unless-stopped
     read_only: true
     command: ["redis-server", "--save", "", "--appendonly", "no"]
@@ -95,6 +95,11 @@ services:
       REDIS_URL: redis://redis:6379/0
       API_URL: http://api:3000/api
       AGENT_API_TOKEN: ${AGENT_API_TOKEN:?set AGENT_API_TOKEN (openssl rand -hex 32)}
+      LLM_PROVIDER: ${LLM_PROVIDER:-auto}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      ANTHROPIC_MODEL_FAST: ${ANTHROPIC_MODEL_FAST:-claude-haiku-5-5}
+      ANTHROPIC_EFFORT: ${ANTHROPIC_EFFORT:-medium}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-6.1-sol}
       OPENAI_MODEL_FAST: ${OPENAI_MODEL_FAST:-gpt-6-luna}
@@ -123,7 +128,13 @@ services:
     environment: *agent-env
     networks: [backend, agent-egress]
     healthcheck:
-      disable: true
+      # The worker answers a ping through the broker (replaces the image's HTTP check).
+      test: ["CMD-SHELL", "celery -A copilot.tasks inspect ping --timeout 5 -d celery@$$HOSTNAME"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
     depends_on:
       redis:
         condition: service_healthy
@@ -148,7 +159,14 @@ services:
     environment: *agent-env
     networks: [backend]
     healthcheck:
-      disable: true
+      # Beat has no ping: its schedule file exists once the schedule is loaded, and Docker
+      # restarts the container if the process exits.
+      test: ["CMD-SHELL", "test -s /tmp/celerybeat-schedule"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
     depends_on:
       redis:
         condition: service_healthy
@@ -157,7 +175,7 @@ services:
 
   cloudflared:
     profiles: [prod]
-    image: cloudflare/cloudflared:2026.9.3
+    image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
     read_only: true
     # Remotely managed tunnel: the public hostname → http://web:8080 route and
