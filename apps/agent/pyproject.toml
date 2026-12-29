@@ -13,7 +13,7 @@ dependencies = [
   "langchain-core==1.6.6",
   # HTTP service for the web app (chat, approvals, reports).
   "fastapi==0.142.1",
-  "uvicorn==0.54.0",
+  "uvicorn==0.57.0",
   # Background and scheduled tasks (weekly rates watch, monthly report).
   "celery[redis]==5.6.3",
   # Postgres + pgvector.
