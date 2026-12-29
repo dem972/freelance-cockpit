@@ -3,11 +3,13 @@
 import { expect, test } from "@playwright/test";
 
 const LABEL_PREFIX = "E2E client ";
+/** The year the app shows (YEAR in the web app), whatever the clock says: rates exist for it. */
+const YEAR = 2026;
 
 // Through the API, so nothing stays in the ledger when a step of the test fails.
 test.afterEach(async ({ request }, { testId, retry }) => {
   const label = `${LABEL_PREFIX}${testId}-${String(retry)}`;
-  const res = await request.get("/api/transactions");
+  const res = await request.get(`/api/transactions?year=${String(YEAR)}`);
   expect(res.ok()).toBe(true);
   const rows = (await res.json()) as { id: number; label: string }[];
   for (const row of rows.filter((r) => r.label === label))
@@ -22,6 +24,7 @@ test("@backend a client payment can be added, then deleted", async ({ page }, {
   await page.goto("/saisie");
 
   const form = page.locator("form").filter({ hasText: "Nouveau mouvement" });
+  await form.getByLabel("Date").fill(`${String(YEAR)}-06-15`);
   await form.getByLabel("Libellé").fill(label);
   await form.getByLabel("Montant TTC").fill("1200");
   await form.getByRole("button", { name: "Ajouter" }).click();
