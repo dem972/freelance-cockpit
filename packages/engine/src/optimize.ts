@@ -2,6 +2,7 @@
 // ranks the outcomes by net. No AI, no advice: it shows what each lever does.
 import type { Cents, Settings, Statut } from "@fc/shared";
 import { monthStart } from "./dates.js";
+import { getRateTable, provisionalMessage } from "./rates.js";
 import { settingsAt } from "./settings.js";
 import { computeStatut } from "./societe.js";
 import type { Breakdown, YearInput } from "./types.js";
@@ -66,9 +67,13 @@ function option(
     gain: (b.net - baseNet) as Cents,
     cotisations: b.cotisations,
     impot: b.impot,
-    // The provisional barème applies to every option alike: said once in the disclaimer.
+    // Provisional rates apply to every option alike: said once in the disclaimer.
     warnings: [
-      ...new Set(b.warnings.filter((w) => w.code !== "estimation_bareme").map((w) => w.message)),
+      ...new Set(
+        b.warnings
+          .filter((w) => w.code !== "estimation_bareme" && w.code !== "taux_provisoires")
+          .map((w) => w.message),
+      ),
     ],
   } satisfies OptimizationOption;
 }
@@ -77,6 +82,7 @@ function option(
 const PARTS = Array.from({ length: 11 }, (_, i) => i / 10);
 
 export function optimize(input: YearInput): OptimizationResult {
+  const { sourceYear } = getRateTable(input.year);
   const current = settingsAt(input.timeline, monthStart(input.year, 1));
   const baseB = run(input, {});
   const baseline = option(
@@ -146,7 +152,12 @@ export function optimize(input: YearInput): OptimizationResult {
     baseline,
     options: unique.sort((a, b) => b.gain - a.gain),
     remunerationCurves,
-    disclaimer:
-      "Comparaison chiffrée par le moteur, à situation identique (même CA, mêmes frais, même foyer). Un changement de statut a d'autres conséquences (protection sociale, retraite, formalités, coûts de gestion) : ce n'est pas un conseil, à valider avec un expert-comptable. Impôt calculé avec le barème 2026 (revenus 2025), provisoire pour les revenus 2026.",
+    disclaimer: [
+      provisionalMessage(input.year),
+      "Comparaison chiffrée par le moteur, à situation identique (même CA, mêmes frais, même foyer). Un changement de statut a d'autres conséquences (protection sociale, retraite, formalités, coûts de gestion) : ce n'est pas un conseil, à valider avec un expert-comptable.",
+      `Impôt calculé avec le barème ${String(sourceYear)} (revenus ${String(sourceYear - 1)}), provisoire pour les revenus ${String(input.year)}.`,
+    ]
+      .filter((part) => part !== null)
+      .join(" "),
   };
 }

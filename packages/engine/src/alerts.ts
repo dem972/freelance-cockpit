@@ -83,13 +83,15 @@ export function computeAlerts(data: CockpitData, options: AlertOptions = {}): Al
   }
 
   // 3. Thresholds expected to be crossed by year end (from the projection).
+  const provisional = data.projected.warnings.find((w) => w.code === "taux_provisoires");
+  const caveat = provisional === undefined ? "" : ` ${provisional.message}`;
   for (const w of data.projected.warnings) {
     if (w.code === "tva_seuil_majore_depasse") {
       alerts.push({
         key: `tva-majore-${String(data.year)}-${String(w.month ?? 0)}`,
         severity: "warning",
         title: "Seuil majoré de TVA bientôt franchi",
-        message: `D'après le prévisionnel, la franchise de TVA tombe en cours d'année${w.month === undefined ? "" : ` (mois ${String(w.month)})`} : TVA à facturer dès le jour du dépassement.`,
+        message: `D'après le prévisionnel, la franchise de TVA tombe en cours d'année${w.month === undefined ? "" : ` (mois ${String(w.month)})`} : TVA à facturer dès le jour du dépassement.${caveat}`,
         route: "/reglages",
       });
     }
@@ -98,7 +100,7 @@ export function computeAlerts(data: CockpitData, options: AlertOptions = {}): Al
         key: `tva-seuil-${String(data.year)}`,
         severity: "info",
         title: "Franchise de TVA perdue l'an prochain",
-        message: "Le CA projeté dépasse le seuil de franchise : TVA due au 1er janvier suivant.",
+        message: `Le CA projeté dépasse le seuil de franchise : TVA due au 1er janvier suivant.${caveat}`,
         route: "/reglages",
       });
     }
@@ -107,8 +109,7 @@ export function computeAlerts(data: CockpitData, options: AlertOptions = {}): Al
         key: `plafond-micro-${String(data.year)}`,
         severity: "warning",
         title: "Plafond micro dépassé sur l'année",
-        message:
-          "Le CA projeté dépasse le plafond de la micro-entreprise. Deux années de suite : sortie du régime. Compare les statuts dans le simulateur.",
+        message: `Le CA projeté dépasse le plafond de la micro-entreprise. Deux années de suite : sortie du régime. Compare les statuts dans le simulateur.${caveat}`,
         route: "/simulateur",
       });
     }

@@ -67,9 +67,15 @@ function hash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
-/** Identifies the rates a provision was computed with, to replay it later. */
+/**
+ * Identifies the rates a provision was computed with, to replay it later. Changes when the
+ * year gets its own table, even if every value stayed the same.
+ */
 export function rateVersion(year: number): string {
-  return `${String(year)}-${hash(JSON.stringify(getRateTable(year)))}-ms${MODELE_SOCIAL_VERSION}`;
+  const { rates, provisional, sourceYear } = getRateTable(year);
+  const table = hash(JSON.stringify({ year: sourceYear, rates }));
+  const origin = provisional ? `provisional-${String(sourceYear)}-` : "";
+  return `${String(year)}-${origin}${table}-ms${MODELE_SOCIAL_VERSION}`;
 }
 
 export const htOf = (t: Pick<LedgerTransaction, "amount" | "vatAmount" | "kind">): number =>

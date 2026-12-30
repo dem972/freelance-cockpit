@@ -22,6 +22,9 @@ several values.
 - Copy `packages/engine/rates/<previous>.json` to `<year>.json`, set `"year"`.
 - Mark **every** entry `"flag": "unverified"` and keep its old `verified_on`: the UI then shows
   "non vérifié" next to each value until it is confirmed.
+- Until the file is registered, `getRateTable(<year>)` serves the previous table marked
+  `provisional` and the UI shows a banner: register the new one only when its values are ready.
+  The API then recomputes the stored provisions of the year at its next start.
 - Register the year in `packages/engine/src/rates.ts` (`tables`).
 - For each value confirmed with the user (or on a page they validated), apply the
   `rate-correction` skill: new value/date/note, remove the flag.
