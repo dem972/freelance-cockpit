@@ -6,11 +6,11 @@ license = "AGPL-3.0-or-later"
 requires-python = ">=3.15,<3.16"
 dependencies = [
   # Agent graphs with human-in-the-loop interrupts and Postgres checkpoints.
-  "langgraph==1.2.12",
-  "langgraph-checkpoint-postgres==3.1.2",
+  "langgraph==1.3.3",
+  "langgraph-checkpoint-postgres==3.3.0",
   # OpenAI chat (Responses API) and embeddings through LangChain's tool interface.
   "langchain-openai==1.6.6",
-  "langchain-core==1.6.6",
+  "langchain-core==1.9.5",
   # HTTP service for the web app (chat, approvals, reports).
   "fastapi==0.168.1",
   "uvicorn==0.57.0",
@@ -18,23 +18,23 @@ dependencies = [
   "celery[redis]==5.7.0",
   # Postgres + pgvector.
   "psycopg[binary,pool]==3.3.10",
-  "pgvector==0.5.0",
+  "pgvector==0.5.1",
   # Calls to the TypeScript API and to official sources.
-  "httpx==0.28.1",
+  "httpx==0.29.0",
   # Cloudflare Access JWT verification (same rules as the API).
   "pyjwt[crypto]==2.15.1",
   "pydantic-settings==2.16.4",
   # Main text of official web pages, for the rates watch.
-  "trafilatura==2.2.0",
+  "trafilatura==2.4.0",
   # Claude chat models (Sonnet / Haiku) through the official SDK; see llm_anthropic.py.
   "anthropic==1.9.0",
 ]
 
 [dependency-groups]
-dev = ["pytest==9.1.1", "ruff==0.16.9", "mypy==2.3.1"]
+dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
 
 [build-system]
-requires = ["hatchling==1.27.0"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
