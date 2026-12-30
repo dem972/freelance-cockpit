@@ -2,6 +2,17 @@ import type { Cents, Settings } from "@fc/shared";
 import { applyRate } from "./money.js";
 import type { Rates } from "./rates.js";
 
+/**
+ * Why the income tax is an estimate. The note of the table speaks about its own year, so a
+ * year borrowing the table gets its own sentence.
+ */
+export function baremeNote(rates: Rates): string {
+  const { year, sourceYear } = rates;
+  if (sourceYear !== year)
+    return `Impôt estimé avec le barème ${String(sourceYear)} (revenus ${String(sourceYear - 1)}), provisoire pour les revenus ${String(year)}.`;
+  return rates.usedRates().find((r) => r.key === "ir.bareme.taux.2")?.note ?? "";
+}
+
 /** Progressive barème applied to one part of income. */
 function baremeParPart(revenuParPart: number, rates: Rates): number {
   const seuils = [1, 2, 3, 4].map((i) => rates.cents(`ir.bareme.seuil.${String(i)}`));

@@ -1,11 +1,11 @@
 import type { Cents, Settings } from "@fc/shared";
 import { acreActiveInMonth, acreEndDate } from "./acre.js";
 import { monthEnd, monthStart } from "./dates.js";
-import { impotRevenu } from "./ir.js";
+import { baremeNote, impotRevenu } from "./ir.js";
 import { applyRate, sum } from "./money.js";
-import { Rates } from "./rates.js";
+import { provisionalWarnings, Rates } from "./rates.js";
 import { settingsAt } from "./settings.js";
-import type { Breakdown, EngineWarning, MonthBreakdown, YearInput } from "./types.js";
+import type { Breakdown, MonthBreakdown, YearInput } from "./types.js";
 
 export const MICRO_ASSUMPTIONS = [
   "Les réglages en vigueur le 1er du mois s'appliquent à tout le mois.",
@@ -38,7 +38,7 @@ function tauxCotisations(s: Settings, year: number, month: number, rates: Rates)
 export function computeMicroBnc(input: YearInput): Breakdown {
   const { year } = input;
   const rates = new Rates(year);
-  const warnings: EngineWarning[] = [];
+  const warnings = provisionalWarnings(year);
   const seuilMajore = rates.cents("tva.franchise.seuil_majore.services");
   const tauxTva = rates.rate("tva.taux_normal");
 
@@ -161,7 +161,7 @@ export function computeMicroBnc(input: YearInput): Breakdown {
   if (impotBareme > 0) {
     warnings.push({
       code: "estimation_bareme",
-      message: rates.usedRates().find((r) => r.key === "ir.bareme.taux.2")?.note ?? "",
+      message: baremeNote(rates),
     });
   }
 

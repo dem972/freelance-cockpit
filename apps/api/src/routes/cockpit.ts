@@ -52,7 +52,9 @@ export async function buildCockpitData(db: Db, year: number, asOf: IsoDate): Pro
         from v_available_balance b cross join v_coverage c`),
     db.execute(sql`
         select id, kind, label, due_on, amount_due, paid_on from deadlines
-        where due_on >= ${`${String(year)}-01-01`} and period_start <= ${`${String(year)}-12-31`}
+        where period_start <= ${`${String(year)}-12-31`}
+          -- Still unpaid from an earlier year: it must not vanish on 1 January.
+          and (due_on >= ${`${String(year)}-01-01`} or (paid_on is null and amount_due > 0))
         order by due_on, id`),
   ]);
   const row = rowsOf<CoverageRow>(coverage)[0];

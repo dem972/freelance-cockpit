@@ -9,10 +9,10 @@ import Engine from "publicodes";
 import type { Cents, Settings, Statut, UsedRate } from "@fc/shared";
 import { acreEndDate12Mois } from "./acre.js";
 import { monthEnd, monthStart } from "./dates.js";
-import { impotRevenu } from "./ir.js";
+import { baremeNote, impotRevenu } from "./ir.js";
 import { computeMicroBnc } from "./micro.js";
 import { applyRate, eurosToCents, sum } from "./money.js";
-import { Rates } from "./rates.js";
+import { getRateTable, provisionalWarnings, Rates } from "./rates.js";
 import { settingsAt } from "./settings.js";
 import type { Breakdown, EngineWarning, MonthBreakdown, YearInput } from "./types.js";
 
@@ -62,7 +62,8 @@ function msRate(key: string, rule: RuleName, value: number, note: string): UsedR
 const eurosArg = (cents: number) => `${String(Math.round(cents) / 100)} €/an`;
 
 function baseSituation(year: number, s: Settings): Situation {
-  const acre = s.acreDebutActivite !== null && s.acreDebutActivite >= `${String(year - 1)}-01-01`;
+  const acre =
+    s.acreDebutActivite !== null && acreEndDate12Mois(s.acreDebutActivite) >= monthStart(year, 1);
   const [y, m, d] = (acre ? (s.acreDebutActivite ?? "") : "2020-01-01").split("-");
   return {
     date: `'01/01/${String(year)}'`,
@@ -71,6 +72,12 @@ function baseSituation(year: number, s: Settings): Situation {
     "entreprise . activité . nature": "'libérale'",
     "entreprise . activité . nature . libérale . réglementée": s.caisse === "cipav" ? "oui" : "non",
     "impôt . méthode de calcul": "'barème standard'",
+    // modele-social only knows the bounds of the years up to its release: without these, a later
+    // year is prorated (Acre, creation during the year) as if it were its last known one.
+    "période . début d'année": `01/01/${String(year)}`,
+    "période . fin d'année": `31/12/${String(year)}`,
+    "période . début d'année . N-1": `01/01/${String(year - 1)}`,
+    "période . fin d'année . N-1": `31/12/${String(year - 1)}`,
   };
 }
 
@@ -320,7 +327,7 @@ export function computeSociete(input: YearInput, statut: SocieteStatut): Breakdo
   const cotisations = Math.round(annual.cotisations + annual.dividendesPrelevements) as Cents;
   const impot = Math.round(main.impot) as Cents;
 
-  const warnings: EngineWarning[] = [...annual.warnings];
+  const warnings: EngineWarning[] = [...provisionalWarnings(year), ...annual.warnings];
 
   // Acre (not for portage: the consultant is an employee of the portage company).
   let acre: Breakdown["acre"];
@@ -369,6 +376,11 @@ export function computeSociete(input: YearInput, statut: SocieteStatut): Breakdo
     "Les cotisations comprennent la formation professionnelle ; la CFE et les frais de comptabilité sont à saisir en frais pro.",
     "Impôt sur le revenu : différence entre l'impôt du foyer avec et sans l'activité (barème de ce moteur).",
   ];
+  if (getRateTable(year).provisional) {
+    assumptions.push(
+      `Cotisations et IS ${String(year)} : modele-social ${MODELE_SOCIAL_VERSION}, avec les règles qu'il connaît déjà pour ${String(year)} et, à défaut, celles des années précédentes.`,
+    );
+  }
   let netRange: Breakdown["netRange"];
   if (statut === "portage") {
     // Market range of portage management fees, not a regulated rate (stated in the assumptions).
@@ -384,7 +396,7 @@ export function computeSociete(input: YearInput, statut: SocieteStatut): Breakdo
   if (impot > 0) {
     warnings.push({
       code: "estimation_bareme",
-      message: rates.usedRates().find((r) => r.key === "ir.bareme.taux.2")?.note ?? "",
+      message: baremeNote(rates),
     });
   }
 

@@ -78,12 +78,16 @@ const STATUS: Record<SourceCheck["status"], { label: string; className: string }
 
 function PatchBlock({ proposal }: { proposal: Proposal }) {
   const patch = JSON.stringify(proposal.payload.patch, null, 2);
+  const { year, source_year: sourceYear } = proposal.payload;
   return (
     <div className="grid gap-2 rounded-lg border bg-background p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          À appliquer dans <code>packages/engine/rates/{String(proposal.payload.year)}.json</code>,
-          puis lancer <code>pnpm test</code> (comparaison avec les règles Urssaf).
+          À appliquer dans <code>packages/engine/rates/{String(year)}.json</code>
+          {typeof sourceYear === "number" && sourceYear !== year && (
+            <> (à créer à partir de {String(sourceYear)}.json)</>
+          )}
+          , puis lancer <code>pnpm test</code> (comparaison avec les règles Urssaf).
         </p>
         <Button
           size="xs"

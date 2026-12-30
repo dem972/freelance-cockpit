@@ -158,6 +158,8 @@ def run_watch(
     npm_latest: Callable[[], str] | None = None,
 ) -> WatchSummary:
     year = today.year
+    # Before the year's own table exists, the API answers with the latest one, marked
+    # provisional: its sources are the ones to watch, and what they say goes in the new table.
     table = api.rates(year)
     summary = WatchSummary(checked_on=today.isoformat())
 
@@ -234,6 +236,7 @@ def run_watch(
             payload = {
                 "key": key,
                 "year": year,
+                "source_year": table.get("sourceYear", year),
                 "unit": rate["unit"],
                 "current": rate["value"],
                 "proposed": proposed,
@@ -248,7 +251,9 @@ def run_watch(
                     }
                 },
             }
-            if store.has_pending_proposal("rate_change", {"key": key, "proposed": proposed}):
+            if store.has_pending_proposal(
+                "rate_change", {"key": key, "proposed": proposed, "year": year}
+            ):
                 continue
             summary.proposals.append(
                 store.create_proposal(

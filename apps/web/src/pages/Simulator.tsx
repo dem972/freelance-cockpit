@@ -13,6 +13,7 @@ import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
 import { MoneyInput } from "@/components/MoneyInput";
 import { PageHeader } from "@/components/page-header";
+import { ProvisionalBanner } from "@/components/ProvisionalBanner";
 import { RatesPanel } from "@/components/RatesPanel";
 import { SettingsForm } from "@/components/SettingsForm";
 import { StatutCompare } from "@/components/StatutCompare";
@@ -36,8 +37,6 @@ import { useStoredState } from "@/lib/storage";
 import { useCompare } from "@/lib/useCompare";
 import { cn } from "@/lib/utils";
 
-const YEAR = 2026;
-
 interface SimState {
   tjm: number;
   jours: number;
@@ -54,20 +53,20 @@ const INITIAL: SimState = {
   settings: DEFAULT_SETTINGS,
 };
 
-export function Simulator() {
+export function Simulator({ year }: { year: number }) {
   const [stored, setState] = useStoredState<SimState>("fc.simulator", INITIAL);
   // Older saved states may miss newer settings: fill them from the defaults.
   const state = { ...stored, settings: { ...DEFAULT_SETTINGS, ...stored.settings } };
   const { tjm, jours, frais, settings, statut } = state;
 
   const input: YearInput = {
-    year: YEAR,
+    year,
     months: monthsFromTjm({
       tjm: Math.round(tjm * 100) as Cents,
       joursParMois: jours,
       fraisProMensuels: Math.round(frais * 100) as Cents,
     }),
-    timeline: [{ validFrom: `${String(YEAR)}-01-01`, settings }],
+    timeline: [{ validFrom: `${String(year)}-01-01`, settings }],
   };
   const { result: all, error, pending } = useCompare(input);
   const result = all?.find((b) => b.statut === statut) ?? null;
@@ -76,9 +75,10 @@ export function Simulator() {
     <div className="grid grid-cols-1 gap-6">
       <PageHeader
         icon={Calculator}
-        title={`Simulateur ${String(YEAR)}`}
+        title={`Simulateur ${String(year)}`}
         description="Ce qui te reste selon le statut, avec chaque taux sourcé"
       />
+      <ProvisionalBanner year={year} />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
         <Card>

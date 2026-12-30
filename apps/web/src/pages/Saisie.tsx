@@ -25,6 +25,7 @@ import { ConfirmDialog, DateDialog } from "@/components/ActionDialogs";
 import { ErrorText } from "@/components/ErrorText";
 import { Field } from "@/components/Field";
 import { MoneyInput } from "@/components/MoneyInput";
+import { ProvisionalBanner } from "@/components/ProvisionalBanner";
 import { PageHeader } from "@/components/page-header";
 import { Choice } from "@/components/SettingsForm";
 import { Badge } from "@/components/ui/badge";
@@ -696,6 +697,7 @@ export function Saisie({ year }: { year: number }) {
         title="Saisie"
         description="Chaque mouvement recalcule ses provisions et tes échéances"
       />
+      <ProvisionalBanner year={year} />
       <ErrorText error={txs.error ?? invs.error ?? dls.error} />
       <Tabs defaultValue="transactions" className="min-w-0 gap-6">
         <TabsList className="w-full sm:w-auto">

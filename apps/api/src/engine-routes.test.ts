@@ -35,6 +35,7 @@ describe("engine routes", () => {
     const res = await app.request("/api/rates?year=2026");
     const body = (await res.json()) as { rates: Record<string, { source_url: string }> };
     expect(Object.keys(body.rates).length).toBeGreaterThan(20);
-    expect((await app.request("/api/rates?year=2099")).status).toBe(404);
+    // Before the first table. A later year gets the latest one, marked provisional.
+    expect((await app.request("/api/rates?year=2020")).status).toBe(404);
   });
 });

@@ -21,7 +21,9 @@ const eur = new Intl.NumberFormat("fr-FR", {
 /** "18 810 €" (narrow no-break spaces) → 18810 */
 const amount = (text: string) => Number(text.replace(/[^\d-]/g, ""));
 
+/** Personas are 2026 scenarios, and the app opens on the current year. */
 async function openSimulator(page: Page, state: Record<string, unknown>) {
+  await page.clock.setFixedTime(new Date(2026, 5, 15, 12));
   await page.addInitScript((s) => {
     localStorage.setItem("fc.simulator", JSON.stringify(s));
   }, state);
