@@ -3,8 +3,11 @@ import type { EngineWarning } from "@fc/engine";
 import { MONTHS } from "@/lib/format";
 
 export function Warnings({ warnings }: { warnings: EngineWarning[] }) {
-  if (warnings.length === 0) return null;
-  const unique = warnings.filter((w, i) => warnings.findIndex((x) => x.code === w.code) === i);
+  // Provisional rates have their own banner at the top of the page (ProvisionalBanner).
+  const unique = warnings.filter(
+    (w, i) => w.code !== "taux_provisoires" && warnings.findIndex((x) => x.code === w.code) === i,
+  );
+  if (unique.length === 0) return null;
   return (
     <div role="status" className="rounded-xl bg-warning-bg p-4 text-sm text-warning-fg">
       <div className="mb-2 flex items-center gap-2 font-semibold">

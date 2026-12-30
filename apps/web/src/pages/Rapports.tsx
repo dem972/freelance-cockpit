@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import type { OptimizationResult } from "@fc/engine/cockpit";
 import { ErrorText } from "@/components/ErrorText";
 import { Markdown } from "@/components/markdown";
+import { ProvisionalBanner } from "@/components/ProvisionalBanner";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -326,6 +327,7 @@ export function Rapports({ year }: { year: number }) {
         title="Rapports"
         description="Synthèses mensuelles et pistes chiffrées par le moteur"
       />
+      <ProvisionalBanner year={year} />
       <Reports />
       <Optimizations year={year} />
     </div>

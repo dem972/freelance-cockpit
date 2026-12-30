@@ -14,6 +14,7 @@ import { BreakdownBar } from "@/components/BreakdownBar";
 import { CoverageRing } from "@/components/CoverageRing";
 import { ErrorText } from "@/components/ErrorText";
 import { MonthlyChart } from "@/components/MonthlyChart";
+import { ProvisionalBanner } from "@/components/ProvisionalBanner";
 import { PageHeader } from "@/components/page-header";
 import { RatesPanel } from "@/components/RatesPanel";
 import { StatCard } from "@/components/stat-card";
@@ -211,6 +212,7 @@ export function Cockpit({ year }: { year: number }) {
         title="Cockpit"
         description={`Ta trésorerie freelance ${String(year)} en un coup d'œil`}
       />
+      <ProvisionalBanner year={year} />
       <ErrorText error={error} />
       {data === null ? (
         error === null && <CockpitSkeleton />

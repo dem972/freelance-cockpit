@@ -16,9 +16,10 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   const text = await res.text();
   const json: unknown = text === "" ? null : JSON.parse(text);
   if (!res.ok) {
-    const issues = (json as { issues?: { message: string }[] } | null)?.issues;
+    const failure = json as { issues?: { message: string }[]; message?: string } | null;
     const message =
-      issues?.map((i) => i.message).join(", ") ??
+      failure?.issues?.map((i) => i.message).join(", ") ??
+      failure?.message ??
       (res.status === 409 ? "Existe déjà" : `Erreur ${String(res.status)}`);
     throw new ApiError(res.status, message);
   }

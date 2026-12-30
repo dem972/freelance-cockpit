@@ -3,7 +3,7 @@
 import { expect, test } from "@playwright/test";
 
 const LABEL_PREFIX = "E2E client ";
-/** The year the app shows (YEAR in the web app), whatever the clock says: rates exist for it. */
+/** The app opens on the current year: the browser clock is set to this one. */
 const YEAR = 2026;
 
 // Through the API, so nothing stays in the ledger when a step of the test fails.
@@ -21,6 +21,7 @@ test("@backend a client payment can be added, then deleted", async ({ page }, {
   retry,
 }) => {
   const label = `${LABEL_PREFIX}${testId}-${String(retry)}`;
+  await page.clock.setFixedTime(new Date(YEAR, 5, 15, 12));
   await page.goto("/saisie");
 
   const form = page.locator("form").filter({ hasText: "Nouveau mouvement" });

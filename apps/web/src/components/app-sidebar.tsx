@@ -128,12 +128,13 @@ function NavGroup({ label, items, route }: { label: string; items: NavItem[]; ro
 
 interface Props {
   route: Route;
+  year: number;
   demo: boolean;
   theme: Theme;
   onTheme: (t: Theme) => void;
 }
 
-export function AppSidebar({ route, demo, theme, onTheme }: Props) {
+export function AppSidebar({ route, year, demo, theme, onTheme }: Props) {
   const current = THEMES.find((t) => t.value === theme) ?? THEMES[2];
   const ThemeIcon = current?.icon ?? Monitor;
   return (
@@ -147,7 +148,7 @@ export function AppSidebar({ route, demo, theme, onTheme }: Props) {
               </div>
               <div className="grid flex-1 text-left leading-tight">
                 <span className="font-serif text-base font-semibold">Finance Cockpit</span>
-                <span className="text-xs text-muted-foreground">Freelance · 2026</span>
+                <span className="text-xs text-muted-foreground">Freelance · {year}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
