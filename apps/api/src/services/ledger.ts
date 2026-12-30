@@ -1,5 +1,5 @@
 import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
-import { hasRates } from "@fc/engine";
+import { hasRates, settingsAt } from "@fc/engine";
 import {
   computeCockpit,
   rateVersion,
@@ -186,18 +186,34 @@ export async function ledgerWrite<T>(db: Db, write: (tx: Db) => Promise<T>): Pro
 }
 
 /**
- * Recomputes the years whose provisions were computed with other rates than today's, e.g. with
- * provisional ones before the year's table was published. Run at startup: rates ship with the code.
+ * Recomputes the years whose provisions were computed with other rates than today's (e.g. with
+ * provisional ones before the year's table was published), or never computed: older versions
+ * kept the row when the recompute failed. Run at startup: rates ship with the code.
  */
 export async function recomputeOutdatedYears(db: Db, asOf: IsoDate): Promise<number[]> {
   return ledgerWrite(db, async (tx) => {
+    const timeline = await loadTimeline(tx);
     const rows = await tx
-      .selectDistinct({ date: transactions.date, version: provisions.rateVersion })
-      .from(provisions)
-      .innerJoin(transactions, eq(provisions.transactionId, transactions.id));
+      .select({
+        date: transactions.date,
+        kind: transactions.kind,
+        amount: transactions.amount,
+        vatAmount: transactions.vatAmount,
+        version: provisions.rateVersion,
+      })
+      .from(transactions)
+      .leftJoin(provisions, eq(provisions.transactionId, transactions.id));
+    // Same rule as computeCockpit: receipts, and the VAT of expenses when it is recovered.
+    const needsProvision = (r: (typeof rows)[number]) =>
+      r.kind === "encaissement"
+        ? r.amount !== 0
+        : r.kind === "frais_pro" &&
+          r.vatAmount !== 0 &&
+          settingsAt(timeline, `${r.date.slice(0, 7)}-01`).tva === "assujetti";
     const years = rows
-      .map((r) => ({ year: Number(r.date.slice(0, 4)), version: r.version }))
-      .filter((r) => hasRates(r.year) && r.version !== rateVersion(r.year))
+      .map((r) => ({ ...r, year: Number(r.date.slice(0, 4)) }))
+      .filter((r) => hasRates(r.year))
+      .filter((r) => (r.version === null ? needsProvision(r) : r.version !== rateVersion(r.year)))
       .map((r) => r.year);
     const outdated = [...new Set(years)].sort();
     for (const year of outdated) await recomputeYear(tx, year, asOf);

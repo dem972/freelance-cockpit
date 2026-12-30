@@ -37,6 +37,8 @@ export const api = {
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T names the expected JSON shape
 export function useApi<T>(url: string) {
   const [data, setData] = useState<T | null>(null);
+  // Not the same as `data !== null`: some endpoints answer null (no forecast for the year).
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
 
@@ -47,6 +49,7 @@ export function useApi<T>(url: string) {
       .then((d) => {
         if (!cancelled) {
           setData(d);
+          setLoaded(true);
           setError(null);
         }
       })
@@ -69,5 +72,5 @@ export function useApi<T>(url: string) {
       window.removeEventListener("fc:data-changed", reload);
     };
   }, [reload]);
-  return { data, error, reload };
+  return { data, loaded, error, reload };
 }

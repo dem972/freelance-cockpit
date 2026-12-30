@@ -83,7 +83,8 @@ export function App() {
             <div className="ml-auto flex items-center gap-2 md:ml-2">
               <YearSelect year={year} onYear={setYear} />
               <AlertsBell alerts={alerts.data ?? []} reload={alerts.reload} />
-              <CopilotButton />
+              {/* The copilot reads and writes the current year only. */}
+              {year === currentYear() && <CopilotButton />}
             </div>
           </header>
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6">

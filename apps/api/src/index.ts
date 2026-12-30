@@ -10,7 +10,7 @@ const db = createDb(env.DATABASE_URL);
 await runMigrations(db, env.MIGRATIONS_DIR);
 try {
   const years = await recomputeOutdatedYears(db, new Date().toISOString().slice(0, 10));
-  if (years.length > 0) console.log(`rates changed: recomputed ${years.join(", ")}`);
+  if (years.length > 0) console.log(`provisions recomputed for ${years.join(", ")}`);
 } catch (err) {
   // The app stays usable: the next write in the year recomputes it.
   console.error("recompute after a rate change failed", err);
