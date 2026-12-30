@@ -3,10 +3,18 @@ import { createApp } from "./app.js";
 import { cloudflareAccess, serviceTokenOr } from "./auth.js";
 import { createDb, ping, runMigrations } from "./db.js";
 import { loadEnv } from "./env.js";
+import { recomputeOutdatedYears } from "./services/ledger.js";
 
 const env = loadEnv();
 const db = createDb(env.DATABASE_URL);
 await runMigrations(db, env.MIGRATIONS_DIR);
+try {
+  const years = await recomputeOutdatedYears(db, new Date().toISOString().slice(0, 10));
+  if (years.length > 0) console.log(`rates changed: recomputed ${years.join(", ")}`);
+} catch (err) {
+  // The app stays usable: the next write in the year recomputes it.
+  console.error("recompute after a rate change failed", err);
+}
 const access =
   env.AUTH_MODE === "access"
     ? cloudflareAccess({

@@ -1,5 +1,11 @@
-import { and, eq, gte, inArray, lte } from "drizzle-orm";
-import { computeCockpit, type CockpitComputation, type CockpitInput } from "@fc/engine/cockpit";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { hasRates } from "@fc/engine";
+import {
+  computeCockpit,
+  rateVersion,
+  type CockpitComputation,
+  type CockpitInput,
+} from "@fc/engine/cockpit";
 import {
   DEFAULT_SETTINGS,
   Projection,
@@ -158,8 +164,43 @@ export async function recomputeYear(
   return result;
 }
 
-/** Years that have transactions (to recompute after a settings change). */
+/** Years with transactions that can be computed (to recompute after a settings change). */
 export async function yearsWithData(db: Db): Promise<number[]> {
   const rows = await db.selectDistinct({ date: transactions.date }).from(transactions);
-  return [...new Set(rows.map((r) => Number(r.date.slice(0, 4))))].sort();
+  return [...new Set(rows.map((r) => Number(r.date.slice(0, 4))))].filter(hasRates).sort();
+}
+
+/** Arbitrary key: every ledger write takes the same lock. */
+const LEDGER_LOCK = 2_026_001;
+
+/**
+ * Runs a write and its recompute in one transaction: if the recompute fails, nothing is saved.
+ * Writes run one at a time, otherwise two concurrent ones would each recompute the year
+ * without the other's row.
+ */
+export async function ledgerWrite<T>(db: Db, write: (tx: Db) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(${LEDGER_LOCK}::bigint)`);
+    return write(tx);
+  });
+}
+
+/**
+ * Recomputes the years whose provisions were computed with other rates than today's, e.g. with
+ * provisional ones before the year's table was published. Run at startup: rates ship with the code.
+ */
+export async function recomputeOutdatedYears(db: Db, asOf: IsoDate): Promise<number[]> {
+  return ledgerWrite(db, async (tx) => {
+    const rows = await tx
+      .selectDistinct({ date: transactions.date, version: provisions.rateVersion })
+      .from(provisions)
+      .innerJoin(transactions, eq(provisions.transactionId, transactions.id));
+    const years = rows
+      .map((r) => ({ year: Number(r.date.slice(0, 4)), version: r.version }))
+      .filter((r) => hasRates(r.year) && r.version !== rateVersion(r.year))
+      .map((r) => r.year);
+    const outdated = [...new Set(years)].sort();
+    for (const year of outdated) await recomputeYear(tx, year, asOf);
+    return outdated;
+  });
 }

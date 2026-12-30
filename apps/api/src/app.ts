@@ -1,5 +1,6 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { NoRateTableError } from "@fc/engine";
 import type { HealthResponse, IsoDate } from "@fc/shared";
 import type { Db } from "./db.js";
 import { cockpitRoutes } from "./routes/cockpit.js";
@@ -20,6 +21,10 @@ export function createApp(deps: AppDeps) {
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return err.getResponse();
+    if (err instanceof NoRateTableError) {
+      const message = `Aucun taux disponible pour ${String(err.year)} : calcul impossible.`;
+      return c.json({ error: "no_rates", message }, 400);
+    }
     if (pgCode(err) === "23505") return c.json({ error: "conflict" }, 409);
     console.error(err);
     return c.json({ error: "internal" }, 500);
@@ -35,10 +40,10 @@ export function createApp(deps: AppDeps) {
   // data) and every route below requires authentication.
   if (deps.auth !== undefined) app.use("*", deps.auth);
 
-  app.route("/", engineRoutes());
+  const today = deps.today ?? (() => new Date().toISOString().slice(0, 10));
+  app.route("/", engineRoutes({ today }));
 
   if (deps.db !== undefined) {
-    const today = deps.today ?? (() => new Date().toISOString().slice(0, 10));
     app.route("/", ledgerRoutes({ db: deps.db, today }));
     app.route("/", cockpitRoutes({ db: deps.db, today }));
   }

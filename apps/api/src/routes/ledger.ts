@@ -1,6 +1,7 @@
-import { and, eq, gte, lte } from "drizzle-orm";
+import { and, eq, gt, gte, isNull, lte, or } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
+import { hasRates } from "@fc/engine";
 import {
   BalanceSnapshot,
   DeadlineInput,
@@ -21,7 +22,13 @@ import {
   transactions,
 } from "../db/schema.js";
 import { idParam, notFound, parse, yearParam } from "../http.js";
-import { loadProjection, loadTimeline, recomputeYear, yearsWithData } from "../services/ledger.js";
+import {
+  ledgerWrite,
+  loadProjection,
+  loadTimeline,
+  recomputeYear,
+  yearsWithData,
+} from "../services/ledger.js";
 
 export interface LedgerDeps {
   db: Db;
@@ -33,8 +40,10 @@ const yearOf = (date: string) => Number(date.slice(0, 4));
 
 export function ledgerRoutes({ db, today }: LedgerDeps) {
   const app = new Hono();
-  const recompute = (...years: number[]) =>
-    Promise.all([...new Set(years)].map((y) => recomputeYear(db, y, today())));
+  /** Call inside `ledgerWrite`, one year after the other: they share the transaction. */
+  const recompute = async (tx: Db, ...years: number[]) => {
+    for (const year of new Set(years)) await recomputeYear(tx, year, today());
+  };
   const thisYear = () => yearOf(today());
 
   // --- Settings timeline -------------------------------------------------
@@ -42,14 +51,15 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
 
   app.put("/settings", async (c) => {
     const timeline = parse(SettingsTimeline, await c.req.json());
-    await db.transaction(async (tx) => {
+    const saved = await ledgerWrite(db, async (tx) => {
       await tx.delete(settingsPatches);
       await tx
         .insert(settingsPatches)
         .values(timeline.map((p) => ({ validFrom: p.validFrom, patch: p.settings })));
+      await recompute(tx, ...(await yearsWithData(tx)));
+      return loadTimeline(tx);
     });
-    await recompute(...(await yearsWithData(db)));
-    return c.json(await loadTimeline(db));
+    return c.json(saved);
   });
 
   // --- Projection ---------------------------------------------------------
@@ -61,18 +71,21 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
   app.put("/projections/:year", async (c) => {
     const year = yearParam(c.req.param("year"), thisYear());
     const projection = parse(Projection, { ...(await c.req.json<object>()), year });
-    await db
-      .insert(projections)
-      .values({ year, data: projection })
-      .onConflictDoUpdate({
-        target: projections.year,
-        set: { data: projection, updatedAt: new Date() },
-      });
-    await recompute(year);
+    await ledgerWrite(db, async (tx) => {
+      await tx
+        .insert(projections)
+        .values({ year, data: projection })
+        .onConflictDoUpdate({
+          target: projections.year,
+          set: { data: projection, updatedAt: new Date() },
+        });
+      await recompute(tx, year);
+    });
     return c.json(projection);
   });
 
   // --- Invoices ----------------------------------------------------------
+  /** Issued during the year, or earlier and still unpaid. */
   app.get("/invoices", async (c) => {
     const year = yearParam(c.req.query("year"), thisYear());
     const rows = await db
@@ -80,7 +93,7 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
       .from(invoices)
       .where(
         and(
-          gte(invoices.issuedOn, `${String(year)}-01-01`),
+          or(gte(invoices.issuedOn, `${String(year)}-01-01`), isNull(invoices.paidOn)),
           lte(invoices.issuedOn, `${String(year)}-12-31`),
         ),
       )
@@ -111,7 +124,7 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
   app.post("/invoices/:id/pay", async (c) => {
     const id = idParam(c.req.param("id"));
     const { date } = parse(z.object({ date: IsoDate }), await c.req.json());
-    const transaction = await db.transaction(async (tx) => {
+    const transaction = await ledgerWrite(db, async (tx) => {
       const [invoice] = await tx
         .update(invoices)
         .set({ paidOn: date })
@@ -129,9 +142,9 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
           invoiceId: invoice.id,
         })
         .returning();
+      await recompute(tx, yearOf(date));
       return created;
     });
-    await recompute(yearOf(date));
     return c.json(transaction, 201);
   });
 
@@ -161,34 +174,44 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
 
   app.post("/transactions", async (c) => {
     const input = parse(TransactionInput, await c.req.json());
-    const [row] = await db.insert(transactions).values(input).returning();
-    await recompute(yearOf(input.date));
+    const row = await ledgerWrite(db, async (tx) => {
+      const [created] = await tx.insert(transactions).values(input).returning();
+      await recompute(tx, yearOf(input.date));
+      return created;
+    });
     return c.json(row, 201);
   });
 
   app.put("/transactions/:id", async (c) => {
     const id = idParam(c.req.param("id"));
     const input = parse(TransactionInput, await c.req.json());
-    const [before] = await db.select().from(transactions).where(eq(transactions.id, id));
-    if (before === undefined) notFound();
-    const [row] = await db
-      .update(transactions)
-      .set(input)
-      .where(eq(transactions.id, id))
-      .returning();
-    await recompute(yearOf(before.date), yearOf(input.date));
+    const row = await ledgerWrite(db, async (tx) => {
+      const [before] = await tx.select().from(transactions).where(eq(transactions.id, id));
+      if (before === undefined) notFound();
+      const [updated] = await tx
+        .update(transactions)
+        .set(input)
+        .where(eq(transactions.id, id))
+        .returning();
+      // A row can be moved out of a year without rates, not into one.
+      await recompute(tx, ...[yearOf(before.date)].filter(hasRates), yearOf(input.date));
+      return updated;
+    });
     return c.json(row);
   });
 
   app.delete("/transactions/:id", async (c) => {
     const id = idParam(c.req.param("id"));
-    const [row] = await db.delete(transactions).where(eq(transactions.id, id)).returning();
-    if (row === undefined) notFound();
-    await recompute(yearOf(row.date));
+    await ledgerWrite(db, async (tx) => {
+      const [row] = await tx.delete(transactions).where(eq(transactions.id, id)).returning();
+      if (row === undefined) notFound();
+      await recompute(tx, ...[yearOf(row.date)].filter(hasRates));
+    });
     return c.body(null, 204);
   });
 
   // --- Deadlines (échéancier) --------------------------------------------
+  /** Periods starting or payments due during the year, plus earlier ones still unpaid. */
   app.get("/deadlines", async (c) => {
     const year = yearParam(c.req.query("year"), thisYear());
     const rows = await db
@@ -196,7 +219,11 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
       .from(deadlines)
       .where(
         and(
-          gte(deadlines.periodStart, `${String(year)}-01-01`),
+          or(
+            gte(deadlines.periodStart, `${String(year)}-01-01`),
+            gte(deadlines.dueOn, `${String(year)}-01-01`),
+            and(isNull(deadlines.paidOn), gt(deadlines.amountDue, 0)),
+          ),
           lte(deadlines.periodStart, `${String(year)}-12-31`),
         ),
       )
@@ -236,7 +263,7 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
       z.object({ date: IsoDate, amount: z.number().int().nonnegative().optional() }),
       await c.req.json(),
     );
-    const transaction = await db.transaction(async (tx) => {
+    const transaction = await ledgerWrite(db, async (tx) => {
       const [current] = await tx.select().from(deadlines).where(eq(deadlines.id, id));
       if (current === undefined) notFound();
       const amount = body.amount ?? current.amountDue;
@@ -255,9 +282,9 @@ export function ledgerRoutes({ db, today }: LedgerDeps) {
           deadlineId: id,
         })
         .returning();
+      await recompute(tx, yearOf(body.date));
       return created;
     });
-    await recompute(yearOf(body.date));
     return c.json(transaction, 201);
   });
 
