@@ -11,6 +11,8 @@ updates:
     directory: /apps/agent
     schedule: { interval: weekly }
     cooldown: { default-days: 14 }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
   - package-ecosystem: docker
     directories: [/infra, /infra/backup]
     schedule: { interval: weekly }
