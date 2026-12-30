@@ -23,7 +23,7 @@ dependencies = [
   "httpx==0.28.1",
   # Cloudflare Access JWT verification (same rules as the API).
   "pyjwt[crypto]==2.15.1",
-  "pydantic-settings==2.15.0",
+  "pydantic-settings==2.16.4",
   # Main text of official web pages, for the rates watch.
   "trafilatura==2.2.0",
   # Claude chat models (Sonnet / Haiku) through the official SDK; see llm_anthropic.py.
