@@ -7,7 +7,7 @@ from .llm import Embedder
 from .store import Store
 
 
-def _rate_text(key: str, rate: dict[str, Any]) -> str:
+def _rate_text(key: str, rate: dict[str, Any], provisional: str = "") -> str:
     value = rate["value"]
     if rate["unit"] == "rate":
         shown = f"{value * 100:.4g} %"
@@ -18,7 +18,7 @@ def _rate_text(key: str, rate: dict[str, Any]) -> str:
     note = rate.get("note") or ""
     flag = f" Attention : {rate['flag']}." if rate.get("flag") else ""
     return (
-        f"Taux ou seuil « {key} » = {shown}. {note}{flag} "
+        f"{provisional}Taux ou seuil « {key} » = {shown}. {note}{flag} "
         f"Source officielle : {rate['source_url']} (vérifié le {rate['verified_on']})."
     )
 
@@ -28,8 +28,15 @@ def index_knowledge(api: ApiClient, store: Store, embed: Embedder, year: int) ->
     entries: list[tuple[str, str, str, dict[str, Any]]] = []
 
     table = api.rates(year)
+    provisional = (
+        f"Provisoire : taux {year} non encore publié, valeur {table['sourceYear']}. "
+        if table.get("provisional")
+        else ""
+    )
     for key, rate in table["rates"].items():
-        entries.append(("rate", f"{year}:{key}", _rate_text(key, rate), {"year": year, **rate}))
+        entries.append(
+            ("rate", f"{year}:{key}", _rate_text(key, rate, provisional), {"year": year, **rate})
+        )
 
     seen: set[str] = set()
     for result in api.simulate({"year": year, "tjm": 500, "joursParMois": 18}):

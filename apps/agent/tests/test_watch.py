@@ -189,3 +189,38 @@ def test_dependency_update() -> None:
     summary = run_watch(api().client(), store, pages(), TODAY, npm_latest=lambda: "11.2.0")  # type: ignore[arg-type]
     assert store.proposals[-1]["kind"] == "dependency_update"
     assert summary.dependency == {"current": "11.1.0", "latest": "11.2.0"}
+
+
+def test_new_year_checks_the_latest_sources_and_targets_the_new_table() -> None:
+    """5 January 2027: the API answers with the 2026 table, marked provisional."""
+
+    def extractor(key: str, rate: dict[str, Any], excerpts: list[str]) -> Extraction:
+        return Extraction(
+            found=True, value_as_written=85000, quote="Le plafond est de 85 000 €", confident=True
+        )
+
+    provisional = {**TABLE, "year": 2027, "provisional": True, "sourceYear": 2026}
+    api_2027 = FakeApi({("GET", "/rates"): provisional})
+    store = FakeStore()
+    # Same change already proposed for 2026: it must not hide the 2027 one.
+    store.create_proposal(
+        "rate_change",
+        "2026",
+        {"key": "micro.plafond_ca.bnc", "proposed": 85000, "year": 2026},
+        None,
+        "pending",
+    )
+    page_b = PAGE_B.replace(f"83{NBSP}600", f"85{NBSP}000")
+    summary = run_watch(
+        api_2027.client(),
+        store,  # type: ignore[arg-type]
+        pages(b=page_b),
+        date(2027, 1, 5),
+        extractor=extractor,
+    )
+    assert {s["url"] for s in summary.sources} == {URL_A, URL_B}
+    changes = [
+        p for p in store.proposals if p["kind"] == "rate_change" and p["payload"]["year"] == 2027
+    ]
+    assert len(changes) == 1
+    assert changes[0]["payload"]["source_year"] == 2026
