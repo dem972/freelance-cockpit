@@ -121,7 +121,8 @@ export function ProjectionEditor({ year }: { year: number }) {
   const stored = useApi<Projection | null>(`/projections/${String(year)}`);
   const [draft, setDraft] = useState<Projection | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (!stored.loaded && stored.error === null) return null;
+  // Nothing to edit until the read succeeds: saving would overwrite a forecast we could not see.
+  if (!stored.loaded) return <ErrorText error={stored.error} />;
   const p = draft ?? stored.data ?? emptyProjection(year);
   const conges = new Set(p.conges);
   const feries = new Set(joursFeries(year));

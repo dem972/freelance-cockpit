@@ -57,3 +57,12 @@ test("@backend a first forecast can be entered for the new year", async ({ page 
   // Not saved here: a forecast cannot be deleted, and it would stay in the database.
   await expect(page.getByRole("button", { name: "Enregistrer le prévisionnel" })).toBeEnabled();
 });
+
+test("a forecast that cannot be read cannot be overwritten", async ({ page }) => {
+  await page.route("**/api/projections/*", (route) =>
+    route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"internal"}' }),
+  );
+  await page.goto("/reglages");
+  await expect(page.getByText("Erreur 500").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enregistrer le prévisionnel" })).toHaveCount(0);
+});
