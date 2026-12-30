@@ -121,7 +121,7 @@ export function ProjectionEditor({ year }: { year: number }) {
   const stored = useApi<Projection | null>(`/projections/${String(year)}`);
   const [draft, setDraft] = useState<Projection | null>(null);
   const [error, setError] = useState<string | null>(null);
-  if (stored.data === null && stored.error === null) return null;
+  if (!stored.loaded && stored.error === null) return null;
   const p = draft ?? stored.data ?? emptyProjection(year);
   const conges = new Set(p.conges);
   const feries = new Set(joursFeries(year));
@@ -252,7 +252,8 @@ export function ProjectionEditor({ year }: { year: number }) {
             Annuler
           </Button>
         )}
-        <Button disabled={draft === null} onClick={save}>
+        {/* Without a stored forecast, the values shown are only a suggestion: they can be saved. */}
+        <Button disabled={draft === null && stored.data !== null} onClick={save}>
           <Save /> Enregistrer le prévisionnel
         </Button>
       </CardFooter>

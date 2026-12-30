@@ -35,3 +35,25 @@ for (const [route, content] of [
     // The optimizer behind Rapports replays the year ~30 times: several seconds.
     await expect(page.getByText(content).first()).toBeVisible({ timeout: 20_000 });
   });
+
+test("the copilot, bound to the current year, is not offered on a previous one", async ({
+  page,
+}) => {
+  await page.goto("/simulateur");
+  await expect(page.getByRole("button", { name: "Copilot" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Année affichée" }).click();
+  await page.getByRole("option", { name: "2026" }).click();
+  // The open list hides the page from roles: wait for the page to be back, on 2026.
+  await expect(page.getByRole("heading", { name: "Simulateur 2026" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copilot" })).toHaveCount(0);
+});
+
+test("@backend a first forecast can be entered for the new year", async ({ page }) => {
+  await page.goto("/reglages");
+  // The API answers one request at a time: this one may wait for the optimizer of another test.
+  await expect(page.getByText(`Prévisionnel ${String(YEAR)}`, { exact: true })).toBeVisible({
+    timeout: 20_000,
+  });
+  // Not saved here: a forecast cannot be deleted, and it would stay in the database.
+  await expect(page.getByRole("button", { name: "Enregistrer le prévisionnel" })).toBeEnabled();
+});
