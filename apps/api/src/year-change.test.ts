@@ -238,4 +238,14 @@ describe("recomputeOutdatedYears", () => {
         .sort();
     expect(lines(after)).toEqual(lines(expected));
   });
+
+  it("repairs a receipt saved without provisions by an earlier version", async () => {
+    await db.insert(schema.transactions).values([
+      { ...encaissement("2027-01-02"), kind: "encaissement" },
+      { ...encaissement("2026-06-01"), kind: "frais_pro", amount: -1_000 },
+    ]);
+    expect(await recomputeOutdatedYears(db, "2027-01-02")).toEqual([2027]);
+    expect((await db.select().from(schema.provisions)).length).toBeGreaterThan(0);
+    expect(await recomputeOutdatedYears(db, "2027-01-02")).toEqual([]);
+  });
 });

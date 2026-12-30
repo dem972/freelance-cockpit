@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, lte, ne, or, sql } from "drizzle-orm";
 import { hasRates } from "@fc/engine";
 import {
   computeCockpit,
@@ -186,15 +186,24 @@ export async function ledgerWrite<T>(db: Db, write: (tx: Db) => Promise<T>): Pro
 }
 
 /**
- * Recomputes the years whose provisions were computed with other rates than today's, e.g. with
- * provisional ones before the year's table was published. Run at startup: rates ship with the code.
+ * Recomputes the years whose provisions were computed with other rates than today's (e.g. with
+ * provisional ones before the year's table was published), or never computed: older versions
+ * kept the row when the recompute failed. Run at startup: rates ship with the code.
  */
 export async function recomputeOutdatedYears(db: Db, asOf: IsoDate): Promise<number[]> {
   return ledgerWrite(db, async (tx) => {
     const rows = await tx
       .selectDistinct({ date: transactions.date, version: provisions.rateVersion })
-      .from(provisions)
-      .innerJoin(transactions, eq(provisions.transactionId, transactions.id));
+      .from(transactions)
+      .leftJoin(provisions, eq(provisions.transactionId, transactions.id))
+      // Rows that never carry a provision (payments, expenses without VAT) say nothing.
+      .where(
+        or(
+          isNotNull(provisions.id),
+          and(eq(transactions.kind, "encaissement"), ne(transactions.amount, 0)),
+          ne(transactions.vatAmount, 0),
+        ),
+      );
     const years = rows
       .map((r) => ({ year: Number(r.date.slice(0, 4)), version: r.version }))
       .filter((r) => hasRates(r.year) && r.version !== rateVersion(r.year))
