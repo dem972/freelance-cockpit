@@ -27,7 +27,7 @@ dependencies = [
   # Main text of official web pages, for the rates watch.
   "trafilatura==2.4.0",
   # Claude chat models (Sonnet / Haiku) through the official SDK; see llm_anthropic.py.
-  "anthropic==1.9.0",
+  "anthropic==2.21.0",
 ]
 
 [dependency-groups]
