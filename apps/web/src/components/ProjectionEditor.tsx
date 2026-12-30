@@ -253,7 +253,14 @@ export function ProjectionEditor({ year }: { year: number }) {
           </Button>
         )}
         {/* Without a stored forecast, the values shown are only a suggestion: they can be saved. */}
-        <Button disabled={draft === null && stored.data !== null} onClick={save}>
+        <Button
+          disabled={
+            !stored.loaded ||
+            stored.error !== null ||
+            (draft === null && stored.data !== null)
+          }
+          onClick={save}
+        >
           <Save /> Enregistrer le prévisionnel
         </Button>
       </CardFooter>
